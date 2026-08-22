@@ -18,7 +18,7 @@ from functools import partial
 
 import pypdf
 
-from brain_kg.brain_graph import Neo4jBrainCognitiveGraph
+from brain_kg.graph_stats import GraphStats
 from brain_kg.neo4j_driver import Neo4jDriver
 from brain_kg import llm_client, mineru_parser
 from config import Config, data_root
@@ -329,7 +329,7 @@ def main():
         parser.error(f"目录中未找到 PDF 文件: {args.dir}")
 
     driver = Neo4jDriver(uri=Config.NEO4J_URI, user=Config.NEO4J_USER, password=Config.NEO4J_PASSWORD)
-    graph = Neo4jBrainCognitiveGraph(driver)
+    graph = GraphStats(driver)
     graph._update_global_stats_from_db()
     print("注入前统计:", graph.stats())
     try:

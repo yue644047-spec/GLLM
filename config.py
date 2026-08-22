@@ -105,19 +105,6 @@ class Config:
     MATH_MAX_ELEMENTS = int(_env("MATH_MAX_ELEMENTS", "200"))
     EXTRACT_MATH = int(_env("EXTRACT_MATH", "1"))
 
-    # ================= 夜间自动睡眠（每日定时 sleep_replay） =================
-    SLEEP_AUTO = int(_env("SLEEP_AUTO", "1"))       # 1=开启每日自动睡眠
-    SLEEP_HOUR = int(_env("SLEEP_HOUR", "3"))       # 触发整点（默认凌晨 3 点）
-    SLEEP_CHECK_SEC = int(_env("SLEEP_CHECK_SEC", "300"))  # 检查间隔（秒）
-
-    # ================= 突触可塑性 =================
-    LTP_RATE = float(_env("LTP_RATE", "0.15"))
-    LTD_RATE = float(_env("LTD_RATE", "0.05"))
-    TAU_STDP = float(_env("TAU_STDP", "50.0"))
-
-    # ================= 认知引擎 CGE（可选）=================
-    CGE_EMBED_DIM = int(_env("CGE_EMBED_DIM", "1024"))
-    CGE_TOP_K = int(_env("CGE_TOP_K", "5"))
-    CGE_USE_LLM_CORE = int(_env("CGE_USE_LLM_CORE", "0"))
-    CGE_LLM_CORE_DIM = int(_env("CGE_LLM_CORE_DIM", "256"))
-    CGE_SLEEP_STEPS = int(_env("CGE_SLEEP_STEPS", "100"))
+    # ================= 类脑认知引擎参数（私有模块，本仓库不包含）=================
+    # LTP_RATE / LTD_RATE / TAU_STDP / SLEEP_AUTO / SLEEP_HOUR / CGE_* 等
+    # 由私有引擎模块读取，此处不再声明。

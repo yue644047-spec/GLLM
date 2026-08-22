@@ -15,7 +15,7 @@ import re
 import sys
 
 from brain_kg import controversy, llm_client
-from brain_kg.brain_graph import Neo4jBrainCognitiveGraph
+from brain_kg.graph_stats import GraphStats
 from brain_kg.embedder import embed_text
 from brain_kg.neo4j_driver import Neo4jDriver
 from config import Config
@@ -337,7 +337,7 @@ def main():
         return
 
     driver = Neo4jDriver(uri=Config.NEO4J_URI, user=Config.NEO4J_USER, password=Config.NEO4J_PASSWORD)
-    graph = Neo4jBrainCognitiveGraph(driver)
+    graph = GraphStats(driver)
     graph._update_global_stats_from_db()
     try:
         result = inject(text, driver)

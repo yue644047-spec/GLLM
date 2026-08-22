@@ -8,7 +8,7 @@ import time
 import uuid
 from collections import deque
 
-from brain_kg.brain_graph import Neo4jBrainCognitiveGraph
+from brain_kg.graph_stats import GraphStats
 from brain_kg.neo4j_driver import Neo4jDriver
 from config import Config, data_root
 from inject_pdfs import DEFAULT_DIR, process_paper
@@ -157,7 +157,7 @@ def check_dataset() -> dict:
 def _run_job(job: InjectionJob, paths: list, max_chars: int, dry_run: bool, skip_translate: bool):
     job.status = "running"
     driver = Neo4jDriver(uri=Config.NEO4J_URI, user=Config.NEO4J_USER, password=Config.NEO4J_PASSWORD)
-    graph = Neo4jBrainCognitiveGraph(driver)
+    graph = GraphStats(driver)
     graph._update_global_stats_from_db()
     job.report(f"注入前统计: {graph.stats()}")
     try:

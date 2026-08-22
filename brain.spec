@@ -21,7 +21,7 @@ a = Analysis(
         "brain_api", "inject_api", "inject_service", "inject", "inject_pdfs",
         "auto_fetch", "auto_fetch_service", "arxiv_fetch", "math_extract",
         # ---- 图谱/存储模块（brain_kg/）----
-        "brain_kg", "brain_kg.brain_graph", "brain_kg.neo4j_driver",
+        "brain_kg", "brain_kg.graph_stats", "brain_kg.neo4j_driver",
         "brain_kg.mysql_store", "brain_kg.embedder", "brain_kg.llm_client",
         "brain_kg.gpu_linalg", "brain_kg.entity_align", "brain_kg.math_graph",
         "brain_kg.mineru_parser",
