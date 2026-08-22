@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识大脑 · Knowledge Brain</title>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<!-- KaTeX：公式节点 tooltip 与详情面板渲染 LaTeX（轻量，~280KB） -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+  :root {
+    --primary:#173b36; --primary-dark:#245047; --ok:#059669; --err:#dc2626;
+    --bg:#f6f7f4; --card:#ffffff; --card-hover:#f0f3ef; --text:#1f2937;
+    --text-dim:#64748b; --border:#e4e8e4; --accent:#e8a838;
+    --shadow:0 1px 3px rgba(23,59,54,.06); --shadow-lg:0 12px 32px rgba(23,59,54,.14);
+    --sidebar-bg:#fbfcfa; --sidebar-text:#64748b; --sidebar-active:#173b36;
+    --skeleton:#e6ebe5; --code-bg:#f7f9f6;
+  }
+  [data-theme="dark"] {
+    --primary:#2dd4bf; --primary-dark:#5eead4; --ok:#34d399; --err:#f87171;
+    --bg:#0b1120; --card:#151e2e; --card-hover:#1f2b3f; --text:#e2e8f0;
+    --text-dim:#94a3b8; --border:#263449; --accent:#e8a838;
+    --shadow:0 1px 3px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.55);
+    --sidebar-bg:#0f172a; --sidebar-text:#cbd5e1; --sidebar-active:#e8a838;
+    --skeleton:#223049; --code-bg:#0f172a;
+  }
+  html { color-scheme:light; }
+  [data-theme="dark"] { color-scheme:dark; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--text-dim); }
+  body { font-family:'Segoe UI','Microsoft YaHei',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; transition:background .3s, color .3s; font-size:14px; line-height:1.6; }
+
+  /* ============ 侧边栏（墨刀风格：浅色） ============ */
+  .sidebar { width:244px; flex-shrink:0; background:var(--sidebar-bg); color:var(--sidebar-text); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; border-right:1px solid var(--border); }
+  .brand { display:flex; align-items:center; gap:12px; padding:22px 20px 18px; }
+  .brand-icon { width:38px; height:38px; border-radius:12px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px; box-shadow:0 4px 16px rgba(23,59,54,.25); }
+  .brand-text { min-width:0; }
+  .brand-text .zh { font-size:15px; font-weight:700; color:var(--text); letter-spacing:.5px; }
+  .brand-text .en { font-size:10px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+  .sidebar nav { flex:1; display:flex; flex-direction:column; gap:4px; padding:10px 12px; overflow-y:auto; }
+  .sidebar nav .nav-title { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-dim); opacity:.8; padding:14px 10px 8px; }
+  .sidebar nav button { display:flex; align-items:center; gap:10px; background:transparent; border:none; color:var(--sidebar-text); padding:12px 14px; font-size:14px; cursor:pointer; border-radius:10px; font-weight:500; text-align:left; transition:all .15s; width:100%; }
+  .sidebar nav button:hover { color:var(--primary); background:var(--card-hover); }
+  .sidebar nav button.active { background:rgba(23,59,54,.08); color:var(--primary); box-shadow:inset 0 0 0 1px rgba(23,59,54,.15); font-weight:600; }
+  .sidebar nav button .ic { font-size:16px; width:22px; text-align:center; }
+  .sidebar nav button .txt { flex:1; }
+  .sidebar-footer { padding:16px 18px; border-top:1px solid var(--border); }
+  .side-status { font-size:12px; color:var(--text-dim); line-height:1.9; }
+  .side-status b { color:var(--primary); font-weight:600; }
+
+  /* ============ 主区域 ============ */
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { background:var(--card); border-bottom:1px solid var(--border); padding:16px 32px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+  .topbar h1 { font-size:18px; font-weight:700; color:var(--text); }
+  .topbar .crumb { font-size:13px; color:var(--text-dim); margin-top:3px; }
+  .theme-btn { background:var(--bg); border:1px solid var(--border); color:var(--text); width:38px; height:38px; border-radius:10px; cursor:pointer; font-size:16px; transition:all .2s; }
+  .theme-btn:hover { transform:rotate(15deg) scale(1.05); border-color:var(--primary); }
+  main { padding:26px 32px; flex:1; min-width:0; }
+  .tab-content { display:none; animation:fadeIn 0.25s ease; }
+  .tab-content.active { display:block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:translateY(0);} }
+
+  /* 骨架屏 */
+  .skeleton { position:relative; overflow:hidden; background:var(--skeleton); border-radius:6px; }
+  .skeleton::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent); animation:shimmer 1.2s infinite; }
+  [data-theme="dark"] .skeleton::after { background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent); }
+  @keyframes shimmer { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+
+  /* 分页控件 */
+  .page-btn { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:8px; padding:5px 12px; font-size:13px; cursor:pointer; transition:all .15s; }
+  .page-btn:hover:not(:disabled) { border-color:var(--primary); color:var(--primary); }
+  .page-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .page-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  /* 行内操作按钮（图标模式） */
+  .row-btn { border:1px solid var(--border); background:var(--card); border-radius:6px; padding:3px 6px; font-size:14px; cursor:pointer; color:var(--text-dim); white-space:nowrap; line-height:1; transition:all .15s ease; display:inline-flex; align-items:center; justify-content:center; }
+  .row-btn:hover { color:var(--primary); border-color:var(--primary); background:rgba(23,59,54,.05); transform:translateY(-1px); }
+  [data-theme="dark"] .row-btn:hover { background:rgba(45,212,191,.1); }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; background:#e0e7ff; color:#3730a3; font-weight:500; }
+  .badge.warn { background:#fef3c7; color:#92400e; }
+  [data-theme="dark"] .badge { background:#312e81; color:#c7d2fe; }
+  [data-theme="dark"] .badge.warn { background:#78350f; color:#fcd34d; }
+  [data-theme="dark"] .inject-panel .mini-btn.start { background:linear-gradient(135deg,#065f46,#10b981); }
+  [data-theme="dark"] .inject-panel .mini-btn.stop { background:linear-gradient(135deg,#991b1b,#ef4444); }
+  [data-theme="dark"] .inject-panel .af-status { background:rgba(5,150,105,.15); border-color:rgba(5,150,105,.3); color:#34d399; }
+  [data-theme="dark"] .inject-panel .af-status.stopped { background:rgba(217,119,6,.15); border-color:rgba(217,119,6,.3); color:#fbbf24; }
+  /* 暗色侧边栏适配 */
+  [data-theme="dark"] .sidebar nav button:hover { color:var(--sidebar-active); background:rgba(255,255,255,.06); }
+  [data-theme="dark"] .sidebar nav button.active { background:rgba(232,168,56,.14); color:var(--sidebar-active); box-shadow:inset 0 0 0 1px rgba(232,168,56,.3); }
+  [data-theme="dark"] .brand-icon { background:var(--accent); color:#0b1120; }
+
+  /* ============ 图谱页 ============ */
+  .graph-layout { display:grid; grid-template-columns:1fr 340px; gap:20px; height:calc(100vh - 130px); }
+  .graph-main { background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow); }
+  .graph-toolbar { display:flex; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border); align-items:center; flex-wrap:wrap; }
+  .graph-toolbar .group { display:flex; gap:8px; align-items:center; }
+  .graph-toolbar .sep { width:1px; height:20px; background:var(--border); margin:0 4px; }
+  /* 视图切换：实体图 / 公式流 */
+  .view-toggle { display:flex; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:2px; }
+  .vt-btn { border:none; background:transparent; color:var(--text-dim); padding:5px 12px; border-radius:8px; font-size:13px; cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .vt-btn:hover { color:var(--text); }
+  .vt-btn.active { background:var(--card); color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,.1); font-weight:600; }
+  /* 公式详情面板专用 */
+  .formula-latex { background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:12px; margin:8px 0; overflow-x:auto; text-align:center; }
+  .formula-latex .katex { font-size:1.1em; }
+  .formula-meta { font-size:12px; color:var(--text-dim); margin:4px 0; display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .formula-link { color:var(--primary); cursor:pointer; text-decoration:underline; font-size:13px; }
+  .formula-link:hover { color:var(--primary-dark); }
+  .ent-search { position:relative; flex:1; min-width:180px; max-width:320px; }
+  .ent-search input { width:100%; padding:7px 11px 7px 30px; border:1px solid var(--border); border-radius:9px; font-size:13px; background:var(--card); color:var(--text); }
+  .ent-search .ic { position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--text-dim); pointer-events:none; }
+  .ent-search-dropdown { position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.15); max-height:340px; overflow-y:auto; z-index:200; display:none; }
+  .ent-search-dropdown.show { display:block; }
+  .ent-result { padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-size:13px; }
+  .ent-result:last-child { border-bottom:none; }
+  .ent-result:hover, .ent-result.active { background:var(--card-hover); }
+  .ent-result .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  .ent-result .meta { font-size:11px; color:var(--text-dim); white-space:nowrap; flex:0 0 auto; }
+  .ent-result .empty { padding:14px; text-align:center; color:var(--text-dim); font-size:13px; cursor:default; }
+  #graph-container { flex:1; background:var(--bg); height:calc(100vh - 162px); min-height:400px; }
+
+  /* 右侧面板 */
+  .side-panel { display:flex; flex-direction:column; gap:16px; overflow-y:auto; }
+  .panel-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:var(--shadow); }
+  .panel-title { font-size:14px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:6px; color:var(--text); }
+  .panel-title .hint { font-weight:normal; color:var(--text-dim); font-size:12px; }
+  .entity-info h3 { font-size:16px; font-weight:700; color:var(--primary); margin-bottom:5px; }
+  .entity-info .meta { font-size:13px; color:var(--text-dim); margin-bottom:10px; }
+  .entity-info .desc { font-size:14px; color:var(--text); margin-bottom:14px; line-height:1.7; }
+  .neighbor-item { padding:10px 12px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:10px; font-size:13px; transition:background 0.15s; }
+  .neighbor-item:hover { background:var(--card-hover); }
+  .neighbor-item .arrow { color:var(--text-dim); }
+  .neighbor-item .predicate { color:var(--primary); font-size:12px; flex:0 0 auto; max-width:88px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .neighbor-item .name { flex:1; color:var(--text); }
+  .neighbor-item .weight { color:var(--text-dim); font-size:11px; }
+
+  /* ============ 文献管理页 ============ */
+  /* 统计卡组（渐变图标 + hover 抬升） */
+  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+  .stat-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px; box-shadow:var(--shadow); display:flex; align-items:center; gap:14px; min-width:0; transition:all .2s cubic-bezier(.2,.8,.2,1); position:relative; overflow:hidden; }
+  .stat-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+  .stat-card::after { content:''; position:absolute; top:0; right:0; width:80px; height:80px; border-radius:50%; opacity:.08; transform:translate(30%,-30%); pointer-events:none; }
+  .stat-card .stat-ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex:0 0 auto; color:#fff; box-shadow:0 4px 12px rgba(0,0,0,.15); }
+  .stat-card .stat-label { font-size:12px; color:var(--text-dim); font-weight:500; letter-spacing:.3px; }
+  .stat-card .stat-value { font-size:24px; font-weight:700; color:var(--text); line-height:1.1; letter-spacing:-.5px; }
+  .stat-card .stat-sub { font-size:11px; color:var(--text-dim); margin-top:2px; }
+  .stat-card .stat-body { flex:1; min-width:0; }
+  .stat-card.primary .stat-ic { background:linear-gradient(135deg,#173b36,#2e6b5c); }
+  .stat-card.success .stat-ic { background:linear-gradient(135deg,#059669,#34d399); }
+  .stat-card.info .stat-ic { background:linear-gradient(135deg,#7c3aed,#a78bfa); }
+  .stat-card.warn .stat-ic { background:linear-gradient(135deg,#d97706,#fbbf24); }
+  .stat-card.primary::after { background:#173b36; }
+  .stat-card.success::after { background:#059669; }
+  .stat-card.info::after { background:#7c3aed; }
+  .stat-card.warn::after { background:#d97706; }
+  [data-theme="dark"] .stat-card:hover { border-color:var(--primary); }
+  /* 带图标搜索框（借鉴墨刀原型） */
+  .search-wrap { position:relative; flex:1; min-width:180px; }
+  .search-wrap .ic { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:14px; color:var(--text-dim); pointer-events:none; }
+  .search-wrap input { width:100%; padding:9px 13px 9px 34px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--card); color:var(--text); }
+  .lit-layout { display:grid; grid-template-columns:240px 1fr; gap:20px; height:calc(100vh - 130px); }
+  .lit-sidebar { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; overflow-y:auto; display:flex; flex-direction:column; gap:16px; box-shadow:var(--shadow); }
+  .lit-sidebar h3 { font-size:11px; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; padding-left:4px; letter-spacing:1.5px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .lit-sidebar h3::after { content:''; flex:1; height:1px; background:var(--border); margin-left:4px; }
+  .lit-cat { padding:9px 12px; border-radius:10px; cursor:pointer; font-size:13px; display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--text); transition:all .15s ease; position:relative; border:1px solid transparent; }
+  .lit-cat:hover { background:var(--card-hover); border-color:var(--border); }
+  .lit-cat.active { background:linear-gradient(135deg,rgba(23,59,54,.1),rgba(232,168,56,.05)); border-color:rgba(23,59,54,.3); color:var(--primary); font-weight:600; }
+  .lit-cat.active::before { content:''; position:absolute; left:-1px; top:50%; transform:translateY(-50%); width:3px; height:60%; background:var(--primary); border-radius:2px; }
+  .lit-cat .cat-emoji { font-size:15px; width:20px; text-align:center; flex:0 0 auto; }
+  .lit-cat .cat-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lit-cat .count { background:var(--card-hover); padding:2px 8px; border-radius:10px; font-size:11px; flex:0 0 auto; color:var(--text-dim); font-weight:600; min-width:28px; text-align:center; }
+  .lit-cat.active .count { background:rgba(23,59,54,.15); color:var(--primary); }
+  .lit-main { background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow); min-width: 0; min-height: 0; }
+  .lit-toolbar { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center; flex-shrink:0; }
+  .lit-toolbar > input { flex:1; padding:9px 13px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--card); color:var(--text); }
+  .lit-toolbar select { padding:9px 11px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:var(--card); color:var(--text); }
+  .lit-table-wrap { flex:1; overflow-y: auto; overflow-x: hidden; min-width: 0; min-height: 0; scrollbar-width: thin; }
+  .lit-table-wrap::-webkit-scrollbar { width:8px; height:8px; }
+  .lit-table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .lit-table-wrap::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  .lit-table-wrap::-webkit-scrollbar-thumb:hover { background: #555; }
+  table.lit { width:100%; border-collapse:collapse; border-spacing:0; font-size:14px; box-sizing:border-box; table-layout:fixed; }
+  table.lit th { position:sticky; top:0; background:var(--bg); padding:12px 14px; text-align:left; border-bottom:2px solid var(--border); font-weight:600; font-size:12px; color:var(--text-dim); cursor:pointer; user-select:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:uppercase; letter-spacing:.5px; }
+  table.lit th:hover { color:var(--primary); }
+  table.lit th.sorted-asc::after { content:' ▲'; font-size:10px; }
+  table.lit th.sorted-desc::after { content:' ▼'; font-size:10px; }
+  table.lit td { padding:12px 14px; border-bottom:1px solid var(--border); line-height:1.6; vertical-align:middle; }
+  table.lit td.overflow-cell { overflow:hidden; text-overflow:ellipsis; }
+  table.lit tr:nth-child(even) td { background:rgba(23,59,54,.015); }
+  [data-theme="dark"] table.lit tr:nth-child(even) td { background:rgba(45,212,191,.03); }
+  table.lit tr:hover td { background:var(--card-hover) !important; }
+  table.lit .title-cell { font-weight:600; color:var(--primary); cursor:pointer; max-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .15s; }
+  table.lit .title-cell:hover { color:var(--primary-dark); text-decoration:underline; }
+  table.lit .action-cell { white-space:nowrap; overflow:hidden; }
+  table.lit .abs-cell { color:var(--text-dim); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* 表格内徽章/标签 */
+  .cat-tag { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:500; margin:1px 2px; white-space:nowrap; }
+  .cat-tag.cs { background:rgba(23,59,54,.1); color:#173b36; }
+  .cat-tag.stat { background:rgba(5,150,105,.1); color:#059669; }
+  .cat-tag.astro { background:rgba(217,119,6,.1); color:#b45309; }
+  .cat-tag.default { background:var(--card-hover); color:var(--text-dim); }
+  [data-theme="dark"] .cat-tag.cs { background:rgba(45,212,191,.2); color:#2dd4bf; }
+  [data-theme="dark"] .cat-tag.stat { background:rgba(5,150,105,.2); color:#34d399; }
+  [data-theme="dark"] .cat-tag.astro { background:rgba(217,119,6,.2); color:#fbbf24; }
+  [data-theme="dark"] .cat-tag.default { background:var(--card-hover); color:var(--text-dim); }
+
+  .count-badge { display:inline-flex; align-items:center; justify-content:center; min-width:32px; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; text-align:center; }
+  .count-badge.zero { background:var(--card-hover); color:var(--text-dim); }
+  .count-badge.low { background:rgba(23,59,54,.1); color:var(--primary); }
+  .count-badge.mid { background:rgba(124,58,237,.1); color:#7c3aed; }
+  .count-badge.high { background:rgba(220,38,38,.1); color:var(--err); }
+  [data-theme="dark"] .count-badge.zero { background:var(--card-hover); }
+  [data-theme="dark"] .count-badge.low { background:rgba(45,212,191,.2); color:#2dd4bf; }
+  [data-theme="dark"] .count-badge.mid { background:rgba(124,58,237,.2); color:#a78bfa; }
+  [data-theme="dark"] .count-badge.high { background:rgba(220,38,38,.2); color:#f87171; }
+  .lit-footer { padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-dim); flex-shrink:0; }
+
+  /* 文献管理中的入库面板 */
+  .inject-panel { border-top:1px solid var(--border); padding-top:14px; display:flex; flex-direction:column; gap:14px; }
+  .inject-panel h4 { font-size:11px; font-weight:700; margin:0; color:var(--text-dim); text-transform:uppercase; letter-spacing:1.5px; display:flex; align-items:center; gap:6px; }
+  .inject-panel h4::after { content:''; flex:1; height:1px; background:var(--border); }
+  .inject-panel .section { display:flex; flex-direction:column; gap:8px; }
+  /* 入库仪表盘（圆形表盘，实时进度） */
+  .gauge-wrap { position:relative; width:110px; height:110px; margin:0 auto 6px; }
+  .gauge-wrap svg { transform:rotate(-90deg); display:block; }
+  .gauge-track { fill:none; stroke:var(--border); stroke-width:8; }
+  .gauge-fill { fill:none; stroke:var(--primary); stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset .5s ease; }
+  .gauge-wrap.done .gauge-fill { stroke:var(--ok); }
+  .gauge-wrap.failed .gauge-fill { stroke:var(--err); }
+  .gauge-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .gauge-pct { font-size:22px; font-weight:700; color:var(--text); line-height:1.1; }
+  .gauge-status { font-size:11px; color:var(--text-dim); margin-top:2px; }
+  .gauge-info { text-align:center; font-size:12px; color:var(--text-dim); line-height:1.5; }
+  .inject-panel .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .inject-panel input[type=text], .inject-panel input[type=number] { padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:13px; width:100%; background:var(--card); color:var(--text); transition:border-color .15s, box-shadow .15s; }
+  .inject-panel .mini-btn { padding:6px 10px; font-size:12px; background:var(--card); color:var(--text-dim); border:1px solid var(--border); border-radius:8px; cursor:pointer; text-align:center; width:100%; font-weight:600; transition:all .15s; }
+  .inject-panel .mini-btn:hover { border-color:var(--primary); color:var(--primary); }
+  .inject-panel .mini-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .inject-panel .mini-btn.start { background:linear-gradient(135deg,#059669,#34d399); color:#fff; border-color:transparent; }
+  .inject-panel .mini-btn.start:hover { filter:brightness(1.05); color:#fff; }
+  .inject-panel .mini-btn.stop { background:linear-gradient(135deg,#dc2626,#f87171); color:#fff; border-color:transparent; }
+  .inject-panel .mini-btn.stop:hover { filter:brightness(1.05); color:#fff; }
+  .inject-panel .stat-row { display:flex; gap:6px; }
+  .inject-panel .stat-box { flex:1; background:var(--card-hover); border-radius:10px; padding:8px 6px; text-align:center; font-size:11px; color:var(--text-dim); border:1px solid var(--border); }
+  .inject-panel .stat-box b { display:block; font-size:16px; color:var(--text); margin-bottom:2px; font-weight:700; }
+  .inject-panel .stat-box.ok b { color:var(--ok); }
+  .inject-panel .stat-box.warn b { color:#d97706; }
+  .inject-panel .af-status { background:rgba(5,150,105,.08); border:1px solid rgba(5,150,105,.2); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--ok); line-height:1.6; }
+  .inject-panel .af-status.stopped { background:rgba(217,119,6,.08); border-color:rgba(217,119,6,.2); color:#b45309; }
+  .inject-panel .file-names { max-height:60px; overflow-y:auto; }
+  .inject-panel .task-list { max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .inject-panel .task-item { background:var(--bg); border-radius:10px; padding:8px 10px; font-size:12px; border:1px solid var(--border); }
+  .inject-panel .task-item .task-head { display:flex; justify-content:space-between; margin-bottom:4px; font-weight:500; }
+  .inject-panel .task-item .bar { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .inject-panel .task-item .bar > div { height:100%; background:linear-gradient(90deg,var(--primary),var(--accent)); border-radius:2px; }
+  .inject-panel .task-item .log { color:var(--text-dim); margin-top:4px; font-family:Consolas,monospace; font-size:11px; max-height:36px; overflow:hidden; }
+
+  /* 详情弹窗 */
+  .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.45); display:none; align-items:center; justify-content:center; z-index:200; }
+  .modal-overlay.active { display:flex; }
+  .modal { background:var(--card); border-radius:16px; width:720px; max-width:92vw; max-height:85vh; overflow:auto; padding:28px; box-shadow:0 20px 60px rgba(0,0,0,0.2); }
+  .modal h2 { font-size:17px; margin-bottom:14px; }
+  .modal .m-label { font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px; margin:12px 0 5px; }
+  .modal .m-value { font-size:14px; line-height:1.7; }
+  .modal .close { float:right; background:none; border:none; font-size:22px; cursor:pointer; color:var(--text-dim); }
+  .modal .close:hover { color:var(--text); }
+
+  /* 自定义确认弹窗（取代原生 confirm，保证「取消」可靠生效） */
+  .confirm-modal { width:460px; max-width:92vw; padding:24px 26px; }
+  .confirm-modal h2 { font-size:15px; margin-bottom:10px; }
+  .confirm-modal #confirmMsg { font-size:13px; line-height:1.75; color:var(--text); white-space:pre-wrap; word-break:break-word; }
+  .confirm-modal .confirm-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; }
+
+  /* 共用 */
+  .btn { border:none; border-radius:10px; padding:8px 16px; font-size:14px; cursor:pointer; font-weight:500; transition:all 0.15s; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:var(--primary-dark); }
+  .btn-ghost { background:var(--card); border:1px solid var(--border); color:var(--text); }
+  .btn-ghost:hover { background:var(--card-hover); }
+  .btn-sm { padding:5px 12px; font-size:13px; }
+  input[type=text]:focus, select:focus, input[type=number]:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(23,59,54,.12); }
+  .loader { display:inline-block; width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg);} }
+  .hint { color:var(--text-dim); font-size:13px; }
+  select { cursor:pointer; }
+
+  /* 响应式：窄屏下侧边栏折叠为顶栏 */
+  @media (max-width: 900px) {
+    body { flex-direction:column; }
+    .sidebar { width:100%; height:auto; position:sticky; top:0; z-index:150; }
+    .brand { padding:10px 14px; }
+    .sidebar nav { flex-direction:row; padding:4px 8px; overflow-x:auto; }
+    .sidebar nav .nav-title, .sidebar-footer { display:none; }
+    .graph-layout, .lit-layout { grid-template-columns:1fr; height:auto; }
+    main { padding:16px; }
+    .lit-toolbar { flex-wrap:wrap; gap:8px; }
+    .search-wrap { min-width:100%; order:10; }
+    .lit-toolbar select { flex:1; min-width:0; }
+    .lit-table-wrap { overflow-x:auto; overflow-y:auto; }
+    table.lit { min-width:560px; }
+    table.lit th, table.lit td { padding:10px 12px; font-size:13px; }
+    table.lit .title-cell { max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stat-grid { grid-template-columns:repeat(2, 1fr); }
+    .stat-card .stat-value { font-size:20px; }
+    .inject-panel { gap:10px; }
+    .count-badge { padding:2px 8px; font-size:11px; min-width:28px; }
+  }
+  @media (max-width: 600px) {
+    .stat-grid { grid-template-columns:1fr; }
+    .lit-sidebar { padding:14px; }
+    .lit-main { border-radius:12px; }
+  }
+
+  /* 全局焦点样式 */
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(23,59,54,.25); border-color:var(--primary); }
+  .row-btn:focus-visible, .mini-btn:focus-visible { box-shadow:0 0 0 2px rgba(23,59,54,.25); }
+
+  /* 表格选中行 */
+  table.lit tr.selected td { background:rgba(23,59,54,.06) !important; }
+
+  /* 徽章工具提示 */
+  .tooltip { position:relative; }
+  .tooltip::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); background:var(--text); color:var(--card); font-size:11px; padding:4px 8px; border-radius:6px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:50; }
+  .tooltip:hover::after { opacity:1; }
+
+  /* ======== 争议挖掘模块 ======== */
+  .cv-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(126px,1fr)); gap:10px; margin-bottom:12px; }
+  .cv-stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 12px; box-shadow:var(--shadow); }
+  .cv-stat .k { font-size:11px; color:var(--text-dim); display:block; margin-bottom:3px; }
+  .cv-stat .v { font-size:19px; font-weight:700; line-height:1.2; }
+  .cv-stat .s { font-size:11px; color:var(--text-dim); }
+  .cv-layout { display:grid; grid-template-columns:290px 1fr; gap:16px; height:calc(100vh - 214px); min-height:420px; }
+  .cv-side { background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow); }
+  .cv-side-head { padding:12px 14px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .cv-side-body { flex:1; overflow-y:auto; padding:8px; }
+  .cv-main { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+  .cv-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px 16px; box-shadow:var(--shadow); }
+  .cv-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; padding-bottom:12px; border-bottom:1px dashed var(--border); }
+  .cv-field { display:flex; flex-direction:column; gap:4px; }
+  .cv-field > label { font-size:11px; color:var(--text-dim); }
+  .cv-field input[type=text], .cv-field select { padding:6px 9px; border:1px solid var(--border); border-radius:9px; font-size:12px; background:var(--bg); color:var(--text); }
+  .cv-field input[type=range] { width:132px; accent-color:var(--primary); }
+  .cv-actions { display:flex; gap:6px; margin-left:auto; }
+  .cv-list-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:12px 0 10px; }
+  .cv-list { display:flex; flex-direction:column; gap:10px; }
+  .cv-item { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+  .cv-item-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .cv-item-head .pair { font-size:13px; font-weight:600; flex:1; min-width:180px; }
+  .cv-type { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:600; color:#fff; }
+  .cv-sev { height:5px; border-radius:3px; background:var(--card-hover); overflow:hidden; margin:2px 0 8px; }
+  .cv-sev > i { display:block; height:100%; border-radius:3px; }
+  .cv-meta { font-size:11px; color:var(--text-dim); display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; }
+  .cv-reason { font-size:12px; color:var(--text-dim); background:var(--card-hover); border-radius:8px; padding:6px 9px; margin-bottom:8px; }
+  .cv-claim { border-left:3px solid var(--border); padding:5px 0 5px 9px; margin-bottom:6px; font-size:12.5px; line-height:1.65; }
+  .cv-claim.rev { border-left-style:dashed; }
+  .cv-claim .ttl { font-weight:600; }
+  .cv-claim .pred { font-weight:700; }
+  .cv-claim code { background:var(--card-hover); padding:1px 5px; border-radius:5px; font-size:12px; }
+  .cv-ev { font-size:11.5px; color:var(--text-dim); background:var(--card-hover); border-radius:7px; padding:5px 8px; margin-top:4px; }
+  .cv-pager { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:12px; font-size:12px; color:var(--text-dim); }
+  .cv-an-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .cv-an-sec { margin-top:10px; }
+  .cv-an-sec > h4 { font-size:12px; color:var(--text-dim); margin:0 0 4px; font-weight:600; }
+  .cv-an-sec ul { margin:0; padding-left:18px; }
+  @media (max-width: 900px) {
+    .cv-layout { grid-template-columns:1fr; height:auto; }
+    .cv-side { max-height:260px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 侧边栏 ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🧠</div>
+    <div class="brand-text">
+      <div class="zh">知识大脑</div>
+      <div class="en">Knowledge Brain</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-title">工作台</div>
+    <button class="active" data-tab="graph" onclick="switchTab('graph')"><span class="ic">🕸️</span><span class="txt">知识图谱</span></button>
+    <button data-tab="lit" onclick="switchTab('lit')"><span class="ic">📚</span><span class="txt">文献管理</span></button>
+    <button data-tab="qa" onclick="switchTab('qa')"><span class="ic">💬</span><span class="txt">智能问答</span></button>
+    <button data-tab="controversy" onclick="switchTab('controversy')"><span class="ic">⚡</span><span class="txt">争议挖掘</span></button>
+    <button data-tab="subscribe" onclick="switchTab('subscribe')"><span class="ic">🔔</span><span class="txt">智能订阅</span></button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="side-status" id="sideStatus">Neo4j · 图谱服务</div>
+  </div>
+</aside>
+
+<!-- ============ 主区域 ============ -->
+<div class="main">
+  <header class="topbar">
+    <div>
+      <h1 id="pageTitle">🕸️ 知识图谱</h1>
+      <div class="crumb" id="pageCrumb">Knowledge Brain · 图谱可视化与实体探索</div>
+    </div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="切换暗/亮主题">🌙</button>
+  </header>
+
+  <main>
+    <!-- ======== 知识图谱 (Neo4j 风格) ======== -->
+    <section id="tab-graph" class="tab-content active">
+      <div class="graph-layout">
+        <div class="graph-main">
+          <div class="graph-toolbar">
+            <div class="view-toggle" role="group" aria-label="图谱视图切换">
+              <button class="vt-btn active" id="vtEntity" onclick="switchGraphView('entity')" title="实体关系图谱">🧠 实体图</button>
+              <button class="vt-btn" id="vtFormula" onclick="switchGraphView('formula')" title="公式/定理知识流图谱">📐 公式流</button>
+            </div>
+            <div class="ent-search">
+              <span class="ic">🔍</span>
+              <input type="text" id="entSearchInput" placeholder="搜索实体（如 Transformer、注意力机制）..."
+                     autocomplete="off" oninput="onEntSearchInput(this.value)"
+                     onkeydown="onEntSearchKey(event)"
+                     onfocus="onEntSearchInput(this.value)">
+              <div class="ent-search-dropdown" id="entSearchDropdown"></div>
+            </div>
+            <div class="group">
+              <select id="paperFilter" onchange="loadPaperGraph()">
+                <option value="">🌐 全局视图</option>
+              </select>
+            </div>
+            <div class="group">
+              <span class="hint">节点数</span>
+              <input type="number" id="nodeLimit" value="25" min="5" max="100" step="5"
+                     style="width:64px; padding:5px 6px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--card); color:var(--text);"
+                     title="每篇论文展示的核心节点数，回车或失焦生效"
+                     onchange="loadPaperGraph()">
+            </div>
+            <div class="sep"></div>
+            <div class="group">
+              <button class="btn btn-ghost btn-sm" onclick="zoomGraph('in')">🔍+</button>
+              <button class="btn btn-ghost btn-sm" onclick="zoomGraph('out')">🔍-</button>
+              <button class="btn btn-ghost btn-sm" onclick="resetView()">🎯 重置</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearGraph()">🗑️ 清空</button>
+              <button class="btn btn-ghost btn-sm" id="normalizeBtn" onclick="normalizeEntities()" title="合并不同文章中语义相同的实体节点（如 attention mechanism 与 注意力机制）">🔗 实体归一化</button>
+            </div>
+            <div class="sep"></div>
+            <div class="group">
+              <span class="hint" id="graphStatus">节点: 0 | 边: 0</span>
+            </div>
+          </div>
+          <div id="graph-container"></div>
+        </div>
+
+        <!-- 右侧详情面板 -->
+        <div class="side-panel">
+          <div class="panel-card" id="detailPanel" style="display:none">
+            <div class="panel-title">📋 节点详情</div>
+            <div class="entity-info">
+              <h3 id="detName">—</h3>
+              <div class="meta">
+                <span id="detType" class="badge">类型</span>
+                <span style="margin-left:8px" id="detDegree">0 条关系</span>
+              </div>
+              <div class="desc" id="detDesc">—</div>
+              <div style="margin-bottom:6px;display:flex;gap:6px">
+                <button class="btn btn-primary btn-sm" onclick="expandNode(state.currentEntityId)">🔽 展开邻居</button>
+                <button class="btn btn-ghost btn-sm" id="btnFetchRelated" onclick="fetchRelatedPapers()">📥 抓取5篇关联论文</button>
+              </div>
+              <div id="fetchMsg" style="font-size:13px;color:var(--text-dim);margin-bottom:6px;display:none"></div>
+            </div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:10px; margin-bottom:6px;">⭐ 关系列表</div>
+            <div id="neighborList" style="max-height:260px; overflow-y:auto;"></div>
+          </div>
+
+          <!-- 公式详情面板（公式流视图专用） -->
+          <div class="panel-card" id="formulaPanel" style="display:none">
+            <div class="panel-title">📐 公式/定理详情</div>
+            <div class="entity-info">
+              <h3 id="fmlLabel">—</h3>
+              <div class="meta">
+                <span id="fmlKind" class="badge">类型</span>
+                <span style="margin-left:8px" id="fmlPage">第 — 页</span>
+                <span style="margin-left:8px" id="fmlVstat"></span>
+              </div>
+              <div class="formula-latex" id="fmlLatex">—</div>
+              <div class="desc" id="fmlDesc">—</div>
+              <div class="formula-meta" id="fmlPurpose"></div>
+            </div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:8px; margin-bottom:4px;">🔗 前提 / 推导</div>
+            <div id="fmlPrereqs" style="max-height:140px; overflow-y:auto;"></div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:8px; margin-bottom:4px;">📚 关联概念</div>
+            <div id="fmlConcepts" style="max-height:140px; overflow-y:auto;"></div>
+            <div style="font-size:13px; color:var(--text-dim); margin-top:8px; margin-bottom:4px;">📑 相关公式</div>
+            <div id="fmlRelated" style="max-height:160px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title">⚡ 快速操作 <span class="hint">· 点击即重置图谱</span></div>
+            <div id="quickActions" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          </div>
+
+          <div class="panel-card" id="legendCard">
+            <div class="panel-title">🎨 图例</div>
+            <div id="legendEntity" style="font-size:13px; color:var(--text-dim); line-height:1.8">
+              <div>🟣 <span style="color:var(--text)">中心节点</span>（点击/双击）</div>
+              <div>🟦 <span style="color:var(--text)">普通实体</span></div>
+              <div>—→ 关系（权重越宽越强）</div>
+            </div>
+            <div id="legendFormula" style="font-size:13px; color:var(--text-dim); line-height:1.8; display:none">
+              <div>📜 <span style="color:#f59e0b">定理/引理/推论/命题</span></div>
+              <div>📐 <span style="color:#8b5cf6">公式</span></div>
+              <div>📘 <span style="color:#06b6d4">定义</span></div>
+              <div>—→ 推导/前提/应用/证明/等价（有向）</div>
+              <div>┄┄ 虚线边框 = 待验证（ambiguous）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 文献管理 (EndNote 风格 + 集成入库) ======== -->
+    <section id="tab-lit" class="tab-content">
+      <div class="lit-layout">
+        <div class="lit-sidebar">
+          <div>
+            <h3>📚 分类</h3>
+            <div id="catList"></div>
+          </div>
+          <div>
+            <h3>📊 统计</h3>
+            <div style="font-size:13px; color:var(--text-dim); line-height:1.8;" id="catStats"></div>
+          </div>
+
+          <!-- 入库面板 -->
+          <div class="inject-panel">
+            <div class="section">
+              <h4>📥 数据入库</h4>
+              <div class="gauge-wrap" id="gaugeWrap">
+                <svg width="120" height="120" viewBox="0 0 120 120">
+                  <circle class="gauge-track" cx="60" cy="60" r="52"></circle>
+                  <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-pct" id="gaugePct">0%</div>
+                  <div class="gauge-status" id="gaugeStatus">待机</div>
+                </div>
+              </div>
+              <div class="gauge-info" id="gaugeInfo">暂无入库任务</div>
+              <div class="stat-row" id="injectStats">
+                <div class="stat-box"><b id="totalPDF">0</b>PDF</div>
+                <div class="stat-box ok"><b id="newPDF">0</b>待入库</div>
+                <div class="stat-box warn"><b id="dupPDF">0</b>已存在</div>
+              </div>
+              <div class="row">
+                <button class="mini-btn start" id="btnInjectAll" onclick="injectDataset()" style="flex:1">🚀 入库全部新论文</button>
+                <button class="mini-btn stop" id="btnInjectStop" onclick="stopInject()" disabled style="flex:0 0 auto">⏸️ 暂停全部</button>
+              </div>
+            </div>
+
+            <div class="section">
+              <h4>🕷️ 定时抓取</h4>
+              <div class="row">
+                <input type="text" id="afQuery" placeholder="arXiv 搜索词" style="flex:1">
+              </div>
+              <div class="row">
+                <input type="text" id="afCategories" placeholder="分类(如 cs.AI)" style="flex:1">
+              </div>
+              <div class="row">
+                <div style="font-size:12px;color:var(--text-dim);flex:1;display:flex;align-items:center;gap:4px">条数<input type="number" id="afMax" min="1" max="100" value="10" style="width:44px;padding:3px;margin:0 4px"></div>
+                <div style="font-size:12px;color:var(--text-dim);flex:1;display:flex;align-items:center;gap:4px">间隔<input type="number" id="afInterval" min="1" value="60" style="width:44px;padding:3px;margin:0 4px">分</div>
+              </div>
+              <div class="row">
+                <button class="mini-btn" id="btnAFStart" onclick="startAutoFetch()" style="flex:1">▶️ 启动定时抓取</button>
+                <button class="mini-btn stop" id="btnAFStop" onclick="stopAutoFetch()" disabled>⏹️ 停止</button>
+              </div>
+              <div id="afStatus"></div>
+            </div>
+
+            <div class="section">
+              <h4>📁 文件上传</h4>
+              <input type="file" id="fileInput" multiple accept=".pdf" style="display:none">
+              <div class="row">
+                <button class="mini-btn" onclick="$('fileInput').click()" style="flex:1">📎 选择文件</button>
+                <button class="mini-btn start" id="btnUpload" onclick="uploadFiles()" disabled style="flex:0 0 auto">📤 上传入库</button>
+              </div>
+              <div id="fileNames" class="file-names" style="font-size:12px;color:var(--text-dim);line-height:1.6"></div>
+            </div>
+
+            <div class="section">
+              <h4>📋 最近任务</h4>
+              <div class="task-list" id="taskList"></div>
+            </div>
+          </div>
+        </div>
+        <div class="lit-main">
+          <div class="stat-grid" id="litStats">
+            <div class="stat-card primary"><div class="stat-ic">📄</div><div class="stat-body"><div class="stat-label">论文总数</div><div class="stat-value" id="stPapers">0</div><div class="stat-sub">知识库文献</div></div></div>
+            <div class="stat-card success"><div class="stat-ic">🧩</div><div class="stat-body"><div class="stat-label">图谱实体</div><div class="stat-value" id="stEntities">0</div><div class="stat-sub">Neo4j 节点</div></div></div>
+            <div class="stat-card info"><div class="stat-ic">🔗</div><div class="stat-body"><div class="stat-label">图谱关系</div><div class="stat-value" id="stRelations">0</div><div class="stat-sub">Neo4j 边</div></div></div>
+            <div class="stat-card warn"><div class="stat-ic">📥</div><div class="stat-body"><div class="stat-label">待入库 PDF</div><div class="stat-value" id="stInject">0</div><div class="stat-sub">arxiv_pdfs 新文件</div></div></div>
+          </div>
+          <div class="lit-toolbar">
+            <div class="search-wrap"><span class="ic">🔍</span><input type="text" id="litSearch" placeholder="搜索标题/摘要...（输入后自动搜索）"></div>
+            <select id="litSort" onchange="litState.sort=this.value; loadPapers(true)">
+              <option value="published">按日期</option>
+              <option value="title">按标题</option>
+              <option value="entities">按实体数</option>
+              <option value="relations">按关系数</option>
+            </select>
+            <select id="litOrder" onchange="litState.order=this.value; loadPapers(true)">
+              <option value="desc">降序</option>
+              <option value="asc">升序</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="clearAllPapers()" title="清空全部论文及图谱节点" style="color:var(--err);border-color:rgba(220,38,38,.2);margin-left:auto;white-space:nowrap">🧹 清除所有</button>
+          </div>
+          <div class="lit-table-wrap">
+            <table class="lit" id="litTable">
+              <colgroup>
+                <col style="width:26%">
+                <col style="width:13%">
+                <col style="width:9%">
+                <col style="width:11%">
+                <col style="width:5%">
+                <col style="width:5%">
+                <col style="width:31%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>标题</th>
+                  <th>作者</th>
+                  <th>日期</th>
+                  <th>分类</th>
+                  <th onclick="sortBy('entities')">实体</th>
+                  <th onclick="sortBy('relations')">关系</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="litBody"></tbody>
+            </table>
+          </div>
+          <div class="lit-footer" id="litFooter"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 智能问答 ======== -->
+    <section id="tab-qa" class="tab-content">
+      <div style="background:var(--card); border:1px solid var(--border); border-radius:16px; height:calc(100vh - 120px); display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow);">
+        <div id="chatMessages" style="flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:16px; background:var(--bg);">
+          <div style="align-self:flex-start; background:var(--card); padding:14px 18px; border-radius:14px; border:1px solid var(--border); max-width:80%; line-height:1.6;">
+            👋 我是基于知识图谱的问答助手。试试问我：「Transformer 和知识图谱有什么关系？」
+          </div>
+        </div>
+        <div style="padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:12px; background:var(--card);">
+          <input type="text" id="qaInput" placeholder="输入问题，回车发送..." onkeydown="if(event.key==='Enter')askQA()" style="flex:1; padding:10px 14px; border:1px solid var(--border); border-radius:12px; font-size:14px; background:var(--bg); color:var(--text);">
+          <button class="btn btn-primary" onclick="askQA()">🚀 发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 争议点挖掘 ======== -->
+    <section id="tab-controversy" class="tab-content">
+      <div class="cv-stats" id="cvStats"></div>
+      <div class="cv-layout">
+        <div class="cv-side">
+          <div class="cv-side-head">
+            <span style="font-size:14px; font-weight:600;">⚡ 争议实体榜</span>
+            <button class="btn btn-ghost btn-sm" onclick="loadControversyEntities()">🔄 刷新</button>
+          </div>
+          <div id="controversyEntityList" class="cv-side-body">
+            <div class="hint" style="text-align:center;padding:40px">加载中...</div>
+          </div>
+        </div>
+        <div class="cv-main">
+          <div class="cv-card">
+            <div class="cv-toolbar">
+              <div class="cv-field">
+                <label>严重度阈值 <b id="cvSevLabel">0.40</b></label>
+                <input type="range" id="cvSeverity" min="0" max="1" step="0.05" value="0.4"
+                       oninput="document.getElementById('cvSevLabel').textContent=(+this.value).toFixed(2)"
+                       onchange="cvApplyFilters()">
+              </div>
+              <div class="cv-field">
+                <label>冲突类型</label>
+                <select id="cvType" onchange="cvApplyFilters()"><option value="">全部类型</option></select>
+              </div>
+              <div class="cv-field">
+                <label>排序</label>
+                <select id="cvSort" onchange="cvApplyFilters()">
+                  <option value="score">综合评分</option>
+                  <option value="severity">严重度</option>
+                  <option value="papers">涉及论文数</option>
+                  <option value="recent">最新年份</option>
+                </select>
+              </div>
+              <div class="cv-field" style="flex:1; min-width:140px">
+                <label>实体筛选</label>
+                <input type="text" id="cvEntity" placeholder="留空 = 全部争议"
+                       onkeydown="if(event.key==='Enter')cvApplyFilters()">
+              </div>
+              <div class="cv-actions">
+                <button class="btn btn-ghost btn-sm" onclick="cvExport('md')" title="导出 Markdown 争议报告">📄 MD</button>
+                <button class="btn btn-ghost btn-sm" onclick="cvExport('csv')" title="导出 CSV（Excel 可直接打开）">📊 CSV</button>
+                <button class="btn btn-ghost btn-sm" onclick="cvRefresh()" title="清缓存并重新挖掘">♻️ 重算</button>
+              </div>
+            </div>
+            <div class="cv-list-head">
+              <span style="font-size:14px; font-weight:600;">🔥 跨论文矛盾发现</span>
+              <span class="hint" id="cvListMeta"></span>
+            </div>
+            <div id="controversyList" class="cv-list">
+              <div class="hint" style="text-align:center;padding:30px">加载中...</div>
+            </div>
+            <div class="cv-pager" id="cvPager"></div>
+          </div>
+          <div id="controversyAnalysis" class="cv-card" style="display:none">
+            <div class="cv-list-head">
+              <span style="font-size:14px; font-weight:600;">📋 LLM 争议复核</span>
+              <button class="btn btn-ghost btn-sm"
+                      onclick="document.getElementById('controversyAnalysis').style.display='none'">收起</button>
+            </div>
+            <div id="controversyAnalysisContent" style="font-size:13px; line-height:1.8; color:var(--text);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== 智能订阅过滤 ======== -->
+    <section id="tab-subscribe" class="tab-content">
+      <div style="display:grid; grid-template-columns:320px 1fr; gap:16px; height:calc(100vh - 120px);">
+        <div style="background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:14px; overflow-y:auto; box-shadow:var(--shadow);">
+          <div style="font-size:14px; font-weight:600;">🔔 订阅配置</div>
+
+          <div>
+            <label style="font-size:13px; color:var(--text-dim); display:block; margin-bottom:4px;">关键词（逗号分隔）</label>
+            <input type="text" id="subKeywords" placeholder="例：knowledge graph, transformer"
+                   style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
+          </div>
+          <div>
+            <label style="font-size:13px; color:var(--text-dim); display:block; margin-bottom:4px;">研究方向（逗号分隔）</label>
+            <input type="text" id="subCategories" placeholder="例：cs.AI, cs.CL"
+                   style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
+          </div>
+          <div>
+            <label style="font-size:13px; color:var(--text-dim); display:block; margin-bottom:4px;">关注实体（逗号分隔）</label>
+            <input type="text" id="subEntities" placeholder="例：Transformer, BERT"
+                   style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <div style="flex:1">
+              <label style="font-size:13px; color:var(--text-dim); display:block; margin-bottom:4px;">最低相关性</label>
+              <input type="number" id="subMinScore" value="0.3" min="0" max="1" step="0.05"
+                     style="width:100%; padding:6px 8px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:13px; color:var(--text-dim); display:block; margin-bottom:4px;">最多显示</label>
+              <input type="number" id="subMaxResults" value="20" min="5" max="100"
+                     style="width:100%; padding:6px 8px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:var(--bg); color:var(--text);">
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" onclick="saveSubscription()" style="flex:1">💾 保存配置</button>
+            <button class="btn btn-primary" onclick="runSubscriptionFilter()" style="flex:1; background:var(--ok);">🔍 智能过滤</button>
+          </div>
+          <div id="subStatus" style="font-size:13px; color:var(--text-dim);"></div>
+        </div>
+        <div style="background:var(--card); border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow);">
+          <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:14px; font-weight:600;">📋 推荐论文</span>
+            <span id="subSummary" style="font-size:13px; color:var(--text-dim);"></span>
+          </div>
+          <div id="subPaperList" style="flex:1; overflow-y:auto; padding:12px 16px;">
+            <div class="hint" style="text-align:center;padding:40px">请先配置兴趣并点击"智能过滤"</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="close" onclick="document.getElementById('modal').classList.remove('active')">×</button>
+    <h2 id="modalTitle">论文详情</h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- 自定义确认弹窗（取代原生 confirm） -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal confirm-modal">
+    <h2>操作确认</h2>
+    <div id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" id="confirmCancelBtn">取消</button>
+      <button class="btn" id="confirmOkBtn" style="background:var(--err);color:#fff">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  currentTab: 'graph',
+  tabLoaded: { graph:false, lit:false, qa:false, controversy:false, subscribe:false },
+  graphView: 'entity',  // 'entity' | 'formula' —— 图谱视图切换
+  currentFormulaId: null,
+  network: null,
+  nodes: new vis.DataSet(),  // 改为 DataSet 支持增量更新
+  edges: new vis.DataSet(),  // 改为 DataSet 支持增量更新
+  currentEntityId: null,
+  currentPaperSource: null,
+  currentCat: null,
+  papers: [],
+  dimTimer: null,
+  zoomLow: false,   // 缩放级别过低时隐藏全部标签（清单2：缩放阈值隐藏文字）
+  // 搜索高亮状态：匹配节点 + 相关节点 + 激活标记（样式层叠加，不删节点）
+  searchActive: false,
+  searchMatchIds: new Set(),   // 精确/模糊匹配关键词的节点
+  searchRelatedIds: new Set()  // 匹配节点的邻居（也高亮，降低一档）
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch(_){} throw new Error(m); } return r.json(); };
+
+// 自定义确认弹窗：取代原生 confirm()，保证「取消」在任意环境都可靠生效
+// （部分内嵌 WebView/IDE 预览对原生 confirm 会直接接受，导致点「取消」也执行操作）
+function confirmAction(message, opts = {}) {
+  return new Promise((resolve) => {
+    const overlay = $('confirmModal');
+    const okBtn = $('confirmOkBtn'), cancelBtn = $('confirmCancelBtn');
+    $('confirmMsg').textContent = message;
+    okBtn.textContent = opts.okText || '确定';
+    okBtn.style.background = (opts.danger === false) ? 'var(--primary)' : 'var(--err)';
+    const cleanup = () => {
+      overlay.classList.remove('active');
+      okBtn.onclick = cancelBtn.onclick = overlay.onclick = null;
+      document.removeEventListener('keydown', onKey);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); cleanup(); resolve(false); } };
+    okBtn.onclick = () => { cleanup(); resolve(true); };
+    cancelBtn.onclick = () => { cleanup(); resolve(false); };
+    overlay.onclick = (e) => { if (e.target === overlay) { cleanup(); resolve(false); } };
+    document.addEventListener('keydown', onKey);
+    overlay.classList.add('active');
+    cancelBtn.focus();  // 破坏性操作默认聚焦「取消」，避免误触回车直接执行
+  });
+}
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const nodeFont = () => isDark() ? '#e2e8f0' : '#0f172a';
+
+// ===== 主题切换（localStorage 持久化，默认跟随系统） =====
+function initTheme() {
+  const saved = localStorage.getItem('cge_theme');
+  const prefers = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefers ? 'dark' : 'light'), false);
+}
+function applyTheme(t, persist = true) {
+  document.documentElement.dataset.theme = t;
+  if (persist) localStorage.setItem('cge_theme', t);
+  const btn = $('themeBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+  refreshGraphColors();
+}
+function toggleTheme() {
+  applyTheme(isDark() ? 'light' : 'dark');
+}
+function refreshGraphColors() {
+  if (!state.network || !state.nodes.length) return;
+  // 搜索激活时，主题切换后重建高亮层（确保字体色、描边重新应用）
+  if (state.searchActive) {
+    const q = ($('entSearchInput')?.value || '').trim();
+    if (q) { applySearchHighlight(q); return; }
+  }
+  state.nodes.update(state.nodes.get().map(n => ({ id: n.id, font: { ...(n.font || {}), color: nodeFont() } })));
+}
+
+// ===== Tab 切换 =====
+const TAB_META = {
+  graph:    { t:'🕸️ 知识图谱',   c:'Knowledge Brain · 图谱可视化与实体探索' },
+  lit:      { t:'📚 文献管理',   c:'Knowledge Brain · 论文检索、入库与定时抓取' },
+  qa:       { t:'💬 智能问答',   c:'Knowledge Brain · 图谱驱动的可追溯问答' },
+  controversy:{ t:'⚡ 争议挖掘', c:'Knowledge Brain · 跨论文矛盾与争议分析' },
+  subscribe:{ t:'🔔 智能订阅',   c:'Knowledge Brain · 兴趣配置与论文智能过滤' },
+};
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tab));
+  const meta = TAB_META[tab];
+  if (meta) { $('pageTitle').textContent = meta.t; $('pageCrumb').textContent = meta.c; }
+  // 离开图谱页停止自动监视；切回时恢复
+  if (tab !== 'graph') stopGraphWatcher();
+  if (!state.tabLoaded[tab]) {
+    state.tabLoaded[tab] = true;
+    if (tab === 'graph') initGraph();
+    if (tab === 'lit') initLiterature();
+    if (tab === 'qa') { /* already visible */ }
+    if (tab === 'controversy') initControversy();
+    if (tab === 'subscribe') initSubscribe();
+  } else if (tab === 'graph') {
+    startGraphWatcher();
+  }
+}
+
+// ==================== 图谱页 (Neo4j 风格) ====================
+function initGraph() {
+  // 加载论文筛选
+  loadPapersList();
+  // 初始化全局视图（取 Top 论文的图）
+  loadPaperGraph();
+  // 启动图谱自动监视：新实体/关系入图后动态刷新当前视图
+  startGraphWatcher();
+}
+
+async function loadPapersList() {
+  try {
+    const r = await api('/api/papers');
+    state.papers = r.papers || [];
+    const sel = $('paperFilter');
+    // 下拉只列已入库论文（pending PDF 未解析，避免选中后报"论文不存在"）
+    const processed = state.papers.filter(p => p.status === 'processed');
+    sel.innerHTML = '<option value="">🌐 全局视图</option>' +
+      processed.map(p => `<option value="${esc(p.source)}">${esc(p.title.slice(0,50))}</option>`).join('');
+    // 快速操作
+    $('quickActions').innerHTML = processed.slice(0, 6).map(p =>
+      `<button class="btn btn-ghost btn-sm" onclick="$('paperFilter').value='${esc(p.source)}'; loadPaperGraph()">📄 ${esc(p.title.slice(0,20))}</button>`
+    ).join('');
+    // 若仍处于全局视图且图谱为空（首次异步未完成），补一次加载
+    if (!$('paperFilter').value && state.nodes.length === 0 && state.papers.length > 0) {
+      loadPaperGraph();
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function loadPaperGraph() {
+  state.nodes.clear();
+  state.edges.clear();
+  state.currentPaperSource = $('paperFilter').value;
+  isInitialRender = true; // 重置标记，以便重新稳定化
+  // 切换视图时同步详情面板与图例
+  const isFormula = state.graphView === 'formula';
+  $('detailPanel').style.display = isFormula ? 'none' : '';
+  $('formulaPanel').style.display = 'none';
+  $('legendEntity').style.display = isFormula ? 'none' : '';
+  $('legendFormula').style.display = isFormula ? '' : 'none';
+
+  // 节点数量可手动调节：后端按度中心性返回前 N 个核心节点（含它们之间的边）
+  const limitEl = $('nodeLimit');
+  const limit = Math.max(5, Math.min(100, parseInt(limitEl ? limitEl.value : '25') || 25));
+
+  if (isFormula) {
+    // ===== 公式流视图 =====
+    const src = state.currentPaperSource;
+    const url = src
+      ? '/api/knowledge/formulas?source=' + encodeURIComponent(src)
+      : '/api/knowledge/formulas?limit=' + limit;
+    try {
+      const d = await api(url);
+      state.totalEntities = d.total_formulas || 0;
+      for (const n of d.nodes) addFormulaNode(n.id, n.label, n.kind, n.latex,
+                                              n.description, n.page, n.verification_status);
+      for (const e of d.edges) addMathEdge(e.source, e.target, e.type, e.description);
+    } catch(e) { console.error('公式流加载失败', e); }
+    renderNetwork();
+    // 若搜索框仍有词，重绘后重新应用高亮
+    const q = ($('entSearchInput')?.value || '').trim();
+    if (q) applySearchHighlight(q); else clearSearchHighlight();
+    return;
+  }
+
+  if (state.currentPaperSource) {
+    const d = await api('/api/knowledge/paper/' + encodeURIComponent(state.currentPaperSource) + '?limit=' + limit);
+    state.totalEntities = d.total_entities;
+    for (const n of d.nodes) addNode(n.id, n.type, n.description, 'paper');
+    for (const e of d.edges) addEdge(e.source, e.target, e.predicate, e.weight);
+  } else {
+    // 全局视图：直接取全库核心实体网络（按度中心性），入库新增实体后自动上画布
+    const d = await api('/api/knowledge/graph?limit=' + limit);
+    state.totalEntities = d.total_entities || 0;
+    for (const n of d.nodes) addNode(n.id, n.type, n.description, 'global');
+    for (const e of d.edges) addEdge(e.source, e.target, e.predicate, e.weight);
+  }
+  renderNetwork();
+  // 若搜索框仍有词，重绘后重新应用高亮
+  const q = ($('entSearchInput')?.value || '').trim();
+  if (q) applySearchHighlight(q); else clearSearchHighlight();
+}
+
+// 切换图谱视图：实体图 ↔ 公式流
+function switchGraphView(view) {
+  if (state.graphView === view) return;
+  state.graphView = view;
+  $('vtEntity').classList.toggle('active', view === 'entity');
+  $('vtFormula').classList.toggle('active', view === 'formula');
+  loadPaperGraph();
+}
+
+let isInitialRender = true; // 标记是否为首次渲染，用于控制物理引擎行为
+
+// ==================== 图谱自动监视（动态更新节点/实体） ====================
+// 入库/抓取等后台任务会把新实体与关系写入 Neo4j；此处周期检测图谱规模，
+// 一旦发现增长，自动刷新当前视图，使新节点、新边即时出现在画布上。
+let graphWatchTimer = null;
+let lastGraphSig = null;
+function startGraphWatcher() {
+  stopGraphWatcher();
+  lastGraphSig = null;
+  graphWatchTimer = setInterval(async () => {
+    if (!state.network || !$('tab-graph').classList.contains('active')) return;
+    try {
+      const o = await api('/api/knowledge/overview');
+      // 监视信号包含公式数，使新抽取的公式也能触发刷新
+      const sig = `${o.entities}|${o.relations}|${o.papers}|${o.formulas||0}|${o.math_relations||0}`;
+      if (lastGraphSig !== null && sig !== lastGraphSig) loadPaperGraph();
+      lastGraphSig = sig;
+    } catch(_) { /* 网络抖动忽略，下次再检 */ }
+  }, 15000);
+}
+function stopGraphWatcher() {
+  if (graphWatchTimer) { clearInterval(graphWatchTimer); graphWatchTimer = null; }
+}
+
+function addNode(id, type, desc, kind='global') {
+  // 简洁圆点：名称紧跟节点，不刻意挤压进圈内
+  const label = `<b>${esc(id)}</b>`;
+  const base = {
+    font: { color: nodeFont(), size:11, face:'Segoe UI,Microsoft YaHei', multi:'html', strokeWidth:0 },
+    shape: 'dot',
+    size: 14,
+    borderWidth: 2,
+    borderWidthSelected: 3,
+  };
+  // 墨刀深绿风格：hub/paper 用品牌深绿，其余实体按类型着色（同类型同色）
+  const colors = kind === 'center' || kind === 'paper'
+    ? { ...base, color:{background:'#173b36', border:'#245047', highlight:{background:'#2dd4bf', border:'#173b36'}} }
+    : { ...base, color: typeColor(type) };
+
+  const existing = state.nodes.get(id);
+  const newNode = { id, label, name: id, title: `<div style="font-weight:600">${esc(id)}</div><div style="color:#64748b;font-size:11px">${esc(type || '未知')}</div>${desc ? '<div style="color:#64748b;font-size:11px;margin-top:4px">'+esc(desc).slice(0,60)+'</div>' : ''}`, ...colors };
+
+  if (existing) { state.nodes.update(newNode); }
+  else { state.nodes.add(newNode); }
+}
+
+// 清单7：HSL 色相映射——同一类型同色相，类型多时按哈希均匀取色，色相覆盖全色轮
+const TYPE_HUES = [210, 262, 174, 32, 350, 152, 280, 196, 26, 300, 90, 220, 40, 260, 160, 340];
+function typeColor(type) {
+  let h = 0;
+  const s = String(type || '');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const hue = TYPE_HUES[h % TYPE_HUES.length];
+  return { background: `hsl(${hue}, 62%, 58%)`, border: `hsl(${hue}, 62%, 40%)`,
+           highlight: { background: `hsl(${hue}, 70%, 64%)`, border: `hsl(${hue}, 62%, 40%)` } };
+}
+
+function addEdge(src, tgt, pred, weight) {
+  // 使用 src+tgt 作为 id 便于查重
+  const id = `${src}__${tgt}`;
+  const w = weight || 0.5;
+  const p = pred || '关联';
+
+  // Neo4j 风格：细直线 + 小箭头；边标签自动标注关系类型（缩放过低时隐藏）
+  const newEdge = {
+    id, from: src, to: tgt,
+    label: p,
+    pred: p,
+    title: `<div style="font-weight:600">${esc(p)}</div><div style="color:#64748b">权重: ${w.toFixed(2)}</div>`,
+    width: 0.5 + w * 1.2,
+    color: { color:'#94a3b8', opacity:0.55, highlight:'#173b36', hover:'#2dd4bf' },
+    font: { color:'#64748b', size: 10, strokeWidth: 4, strokeColor:'#ffffff', face:'Segoe UI,Microsoft YaHei', multi:false },
+    arrows: { to: { enabled: true, scaleFactor: 0.4 } },
+    smooth: false
+  };
+
+  const existing = state.edges.get(id);
+  if (existing) {
+    state.edges.update(newEdge);
+  } else {
+    state.edges.add(newEdge);
+  }
+}
+
+// ==================== 公式流视图：节点/边/详情 ====================
+// kind → 图标 + 颜色（定理类金色、公式紫色、定义青色）
+const KIND_META = {
+  theorem:    { icon:'📜', bg:'#f59e0b', border:'#b45309' },
+  lemma:      { icon:'🔖', bg:'#3b82f6', border:'#1d4ed8' },
+  corollary:  { icon:'➕', bg:'#10b981', border:'#047857' },
+  proposition:{ icon:'📌', bg:'#a855f7', border:'#7e22ce' },
+  definition: { icon:'📘', bg:'#06b6d4', border:'#0e7490' },
+  formula:    { icon:'📐', bg:'#8b5cf6', border:'#6d28d9' },
+};
+function kindMeta(kind){ return KIND_META[kind] || KIND_META.formula; }
+
+// LaTeX → HTML（KaTeX 渲染；未加载时回退 <code> 显示源码）
+function katexHtml(latex, displayMode=false) {
+  if (!latex) return '<span style="color:var(--text-dim)">（文字陈述，无 LaTeX）</span>';
+  let tex = String(latex).trim();
+  // 去掉包裹的 $$ 或 $，KaTeX 自行决定展示模式
+  tex = tex.replace(/^\$\$?/, '').replace(/\$\$$/, '').trim();
+  if (window.katex) {
+    try { return window.katex.renderToString(tex, { throwOnError:false, displayMode }); }
+    catch(_) { return '<code>' + esc(tex) + '</code>'; }
+  }
+  return '<code>' + esc(tex) + '</code>';
+}
+
+function addFormulaNode(fid, label, kind, latex, desc, page, vstat) {
+  const km = kindMeta(kind);
+  const icon = km.icon;
+  const ambiguous = vstat === 'ambiguous';
+  const node = {
+    id: fid,
+    label: `${icon} ${esc(label || fid)}`,
+    name: fid,
+    isFormula: true,
+    shape: 'box',
+    margin: 8,
+    widthConstraint: { minimum: 70, maximum: 180 },
+    font: { color:'#ffffff', size:12, face:'Segoe UI,Microsoft YaHei', multi:'html', strokeWidth:0 },
+    color: { background: km.bg, border: km.border,
+             highlight: { background: km.bg, border: km.border } },
+    borderWidth: 2,
+    // dashed 边框表示待验证（vis-network 通过 shapeProperties.dashed）
+    shapeProperties: ambiguous ? { dashed: true, dashGap: 5, dashLength: 5 } : { dashed: false },
+    // tooltip：KaTeX 渲染的公式 + 描述 + 页码 + 验证状态（vis title 支持 HTML）
+    title: `<div style="max-width:320px">
+              <div style="font-weight:600;margin-bottom:4px">${icon} ${esc(label||fid)} <span style="color:#94a3b8;font-size:11px">[${esc(kind)}]</span></div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;margin:4px 0;text-align:center">${katexHtml(latex, true)}</div>
+              ${desc ? '<div style="color:#475569;font-size:12px;margin-top:4px">'+esc(desc).slice(0,140)+'</div>' : ''}
+              <div style="color:#94a3b8;font-size:11px;margin-top:4px">${page?('第 '+page+' 页 · '):''}${ambiguous?'⚠️ 待验证':'✅ 已验证'}</div>
+            </div>`
+  };
+  const existing = state.nodes.get(fid);
+  if (existing) state.nodes.update(node); else state.nodes.add(node);
+}
+
+// 公式间有向关系边：type → 中文标签 + 颜色
+const MATH_EDGE_META = {
+  derives_from:    { label:'推导', color:'#8b5cf6' },
+  prerequisite_of: { label:'前提', color:'#f59e0b' },
+  applies_to:      { label:'应用', color:'#10b981' },
+  proves:          { label:'证明', color:'#ef4444' },
+  equivalent_to:   { label:'等价', color:'#06b6d4' },
+};
+function addMathEdge(src, tgt, type, desc) {
+  const id = `m__${src}__${type}__${tgt}`;
+  // API 返回 Neo4j 原生关系类型（大写 DERIVES_FROM），meta 表用小写键，统一转小写匹配
+  const key = String(type||'').toLowerCase();
+  const meta = MATH_EDGE_META[key] || { label: type||'关联', color:'#94a3b8' };
+  const edge = {
+    id, from: src, to: tgt,
+    label: meta.label, pred: meta.label,
+    title: `<div style="font-weight:600">${esc(meta.label)}</div>${desc?'<div style="color:#64748b;font-size:11px">'+esc(desc)+'</div>':''}`,
+    width: 1.8,
+    color: { color: meta.color, opacity:0.7, highlight: meta.color, hover: meta.color },
+    font: { color:'#475569', size: 10, strokeWidth: 4, strokeColor:'#ffffff', face:'Segoe UI,Microsoft YaHei', multi:false },
+    arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+    smooth: { type: 'continuous', roundness: 0.2 }
+  };
+  const existing = state.edges.get(id);
+  if (existing) state.edges.update(edge); else state.edges.add(edge);
+}
+
+// 公式详情面板
+async function showFormulaDetail(fid) {
+  if (!fid) return;
+  state.currentFormulaId = fid;
+  $('detailPanel').style.display = 'none';
+  $('formulaPanel').style.display = '';
+  try {
+    const d = await api('/api/formulas/detail?id=' + encodeURIComponent(fid));
+    const f = d.formula || {};
+    const km = kindMeta(f.kind);
+    $('fmlLabel').textContent = f.label || fid;
+    const kb = $('fmlKind');
+    kb.textContent = f.kind || 'formula';
+    kb.style.background = km.bg; kb.style.color = '#fff';
+    $('fmlPage').textContent = f.page ? ('第 ' + f.page + ' 页') : '页码未知';
+    const vs = $('fmlVstat');
+    vs.textContent = f.verification_status === 'ambiguous' ? '⚠️ 待验证' : '✅ 已验证';
+    vs.style.color = f.verification_status === 'ambiguous' ? '#b45309' : '#059669';
+    // LaTeX 渲染（KaTeX）
+    $('fmlLatex').innerHTML = katexHtml(f.latex, true);
+    $('fmlDesc').textContent = f.description || '—';
+    $('fmlPurpose').innerHTML = f.purpose ? ('🎯 用途：' + esc(f.purpose)) : (f.conclusion ? '📌 结论：' + esc(f.conclusion) : '');
+    // 前提（可点击跳转）
+    $('fmlPrereqs').innerHTML = (d.prerequisites||[]).length
+      ? d.prerequisites.map(p => `<div class="formula-link" onclick="focusFormula('${esc(p.id)}')">⬅ ${esc(p.label)} <span style="color:var(--text-dim)">[${esc(p.kind)}]</span></div>`).join('')
+      : '<div style="color:var(--text-dim);font-size:12px">无</div>';
+    // 关联概念（点击切到实体图并聚焦）
+    $('fmlConcepts').innerHTML = (d.concepts||[]).length
+      ? d.concepts.map(c => `<div class="formula-link" onclick="focusEntity('${esc(c.name)}')">🔗 ${esc(c.name)} <span style="color:var(--text-dim)">${esc(c.type||'')}</span></div>`).join('')
+      : '<div style="color:var(--text-dim);font-size:12px">无</div>';
+    // 相关公式
+    $('fmlRelated').innerHTML = (d.related||[]).length
+      ? d.related.map(r => {
+          const dir = r.dir === 'in' ? '→' : '←';
+          return `<div class="formula-link" onclick="focusFormula('${esc(r.id)}')">${dir} ${esc(r.label)} <span style="color:var(--text-dim)">[${esc(r.rel)}]</span></div>`;
+        }).join('')
+      : '<div style="color:var(--text-dim);font-size:12px">无</div>';
+  } catch(e) { console.error('公式详情加载失败', e); }
+}
+
+// 聚焦公式节点（详情 + 选中）
+async function focusFormula(fid) {
+  if (!fid) return;
+  await showFormulaDetail(fid);
+  if (state.network) {
+    try {
+      state.network.selectNodes([fid]);
+      state.network.focus(fid, { scale: 1.2, animation: { duration: 400 } });
+    } catch(_) {}
+  }
+}
+
+// ==================== 图谱渲染与交互 ====================
+function renderNetwork() {
+  const container = $('graph-container');
+  if (!container) return;
+  if (state.network) { try { state.network.destroy(); } catch(_){} state.network = null; }
+
+  const options = {
+    physics: {
+      solver: 'forceAtlas2Based',
+      forceAtlas2Based: {
+        gravitationalConstant: -55,
+        centralGravity: 0.012,
+        springLength: 100,
+        springConstant: 0.09,
+        damping: 0.4,
+        avoidOverlap: 0.6
+      },
+      stabilization: { iterations: 200, fit: true }
+    },
+    interaction: { hover: true, tooltipDelay: 250, multiselect: false, dragView: true, zoomView: true },
+    nodes: { shadow: false },
+    edges: { smooth: false }
+  };
+
+  state.network = new vis.Network(container, { nodes: state.nodes, edges: state.edges }, options);
+
+  // 节点/边计数（DataSet 增量触发）
+  const syncStatus = () => { $('graphStatus').textContent = `节点: ${state.nodes.length} | 边: ${state.edges.length}`; };
+  state.nodes.on('*', syncStatus);
+  state.edges.on('*', syncStatus);
+  syncStatus();
+
+  // 单击节点 → 详情（公式流视图走公式详情，实体图走实体详情）
+  state.network.on('click', params => {
+    const ids = params.nodes || [];
+    if (!ids.length) return;
+    const node = state.nodes.get(ids[0]);
+    if (node && node.isFormula) showFormulaDetail(ids[0]);
+    else showEntityDetail(ids[0]);
+  });
+
+  // 双击节点 → 展开邻居
+  state.network.on('doubleClick', params => {
+    const ids = params.nodes || [];
+    if (ids.length) expandNode(ids[0]);
+  });
+
+  // 悬停节点 → 高亮邻居 + 显示邻边标签
+  state.network.on('hoverNode', params => {
+    highlightNeighbors(params.node);
+    state.edges.get().filter(e => e.from === params.node || e.to === params.node)
+      .forEach(e => state.edges.update({ id: e.id, label: e.pred }));
+  });
+  state.network.on('blurNode', dimReset);
+
+  // 悬停边 → 显示标签
+  state.network.on('hoverEdge', params => showEdgeLabel(params.edge));
+  state.network.on('blurEdge', () => {
+    if (!state.zoomLow) state.edges.get().forEach(e => state.edges.update({ id: e.id, label: e.pred }));
+  });
+
+  // 缩放阈值：缩放过低时隐藏节点与边标签（清单2）
+  state.network.on('zoom', params => updateZoomLabels(params.scale));
+
+  // 渲染稳定后按度中心性调整节点大小，并关闭持续物理仿真（图谱静止，不再旋转/漂移）
+  state.network.once('stabilizationIterationsDone', () => {
+    applyDegreeStyling();
+    state.network.fit({ animation: false });
+    state.network.setOptions({ physics: { enabled: false } });
+  });
+  isInitialRender = false;
+}
+
+// 按度中心性调整节点大小（hub 更大、更醒目）
+function applyDegreeStyling() {
+  if (!state.nodes.length) return;
+  const deg = {};
+  state.edges.get().forEach(e => { deg[e.from] = (deg[e.from]||0) + 1; deg[e.to] = (deg[e.to]||0) + 1; });
+  const max = Math.max(1, ...Object.values(deg));
+  state.nodes.update(state.nodes.get().map(n => ({
+    id: n.id,
+    size: 12 + ((deg[n.id]||0) / max) * 14
+  })));
+}
+
+// 判断节点是否匹配搜索关键词（纯函数：供下拉 + 图谱高亮复用，规则一致）
+function isNodeMatch(node, q) {
+  if (!node || !q) return false;
+  const needle = q.toLowerCase();
+  const hay = (node.id || node.name || node.label || '').toLowerCase();
+  // 支持：子串包含、拼音首字母（简单兼容），后续可扩展
+  return hay.includes(needle);
+}
+
+// 应用搜索高亮：样式层叠加（opacity + 字体色 + 边），不改动数据层
+function applySearchHighlight(q) {
+  state.searchMatchIds.clear();
+  state.searchRelatedIds.clear();
+  if (!q || !state.nodes.length) {
+    state.searchActive = false;
+    dimReset(); // 退化为普通恢复
+    return;
+  }
+  // 1) 收集匹配节点
+  for (const n of state.nodes.get()) {
+    if (isNodeMatch(n, q)) state.searchMatchIds.add(n.id);
+  }
+  if (!state.searchMatchIds.size) {
+    state.searchActive = false;
+    dimReset();
+    return;
+  }
+  // 2) 收集相关节点（匹配节点的邻居 + 匹配节点本身）
+  state.searchRelatedIds = new Set(state.searchMatchIds);
+  state.edges.get().forEach(e => {
+    if (state.searchMatchIds.has(e.from)) state.searchRelatedIds.add(e.to);
+    if (state.searchMatchIds.has(e.to))   state.searchRelatedIds.add(e.from);
+  });
+  state.searchActive = true;
+
+  // 3) 节点样式分层：匹配(1.0) > 相关(0.8) > 无关(0.15) —— 保留无关节点但压暗
+  const dimFont = isDark() ? '#475569' : '#94a3b8';
+  const matchFont = isDark() ? '#f8fafc' : '#0f172a';
+  state.nodes.update(state.nodes.get().map(n => {
+    const c = n.color || {};
+    let opacity, fontColor, border;
+    if (state.searchMatchIds.has(n.id)) {
+      opacity = 1; fontColor = matchFont;
+      border = { borderWidth: 2.5, borderColor: '#f59e0b' }; // 匹配节点加金色描边
+    } else if (state.searchRelatedIds.has(n.id)) {
+      opacity = 0.82; fontColor = matchFont; border = {};
+    } else {
+      opacity = 0.15; fontColor = dimFont; border = {};
+    }
+    return {
+      id: n.id,
+      color: { ...c, opacity },
+      font: { ...(n.font||{}), color: fontColor },
+      ...border
+    };
+  }));
+
+  // 4) 边样式分层：两端都在 related 集合 → 亮；否则压暗到几乎不可见但仍存在
+  state.edges.update(state.edges.get().map(e => {
+    const c = e.color || {};
+    const on = state.searchRelatedIds.has(e.from) && state.searchRelatedIds.has(e.to);
+    const strong = state.searchMatchIds.has(e.from) && state.searchMatchIds.has(e.to);
+    return {
+      id: e.id,
+      color: { ...c, opacity: strong ? 1 : (on ? 0.7 : 0.06) },
+      width: strong ? Math.max(2.2, (e.width||1)*1.4) : (on ? e.width : 0.6)
+    };
+  }));
+}
+
+// 清除搜索高亮：清空标记并恢复所有节点/边至默认亮度
+function clearSearchHighlight() {
+  state.searchActive = false;
+  state.searchMatchIds.clear();
+  state.searchRelatedIds.clear();
+  dimReset();
+}
+
+// 悬停高亮：邻居高亮，其余压暗（搜索激活时在搜索层基础上叠加，不破坏无关节点状态）
+function highlightNeighbors(nodeId) {
+  const connected = new Set([nodeId]);
+  state.edges.get().forEach(e => {
+    if (e.from === nodeId) connected.add(e.to);
+    if (e.to === nodeId) connected.add(e.from);
+  });
+  const dimFont = isDark() ? '#475569' : '#94a3b8';
+  const matchFont = isDark() ? '#f8fafc' : '#0f172a';
+  state.nodes.update(state.nodes.get().map(n => {
+    const c = n.color || {};
+    const hoverOn = connected.has(n.id);
+    if (state.searchActive) {
+      // 搜索激活时，分层策略：hover覆盖层 > 搜索匹配层 > 搜索相关层 > 无关
+      const inMatch   = state.searchMatchIds.has(n.id);
+      const inRelated = state.searchRelatedIds.has(n.id);
+      let opacity, fontColor, border;
+      if (hoverOn || inMatch) {
+        opacity = 1; fontColor = matchFont;
+        border = inMatch ? { borderWidth: 2.5, borderColor: '#f59e0b' } : {};
+      } else if (inRelated) {
+        opacity = 0.82; fontColor = matchFont; border = {};
+      } else {
+        opacity = 0.12; fontColor = dimFont; border = {};
+      }
+      return { id: n.id, color: { ...c, opacity }, font: { ...(n.font||{}), color: fontColor }, ...border };
+    }
+    // 无搜索时的默认行为
+    return { id: n.id,
+      color: hoverOn ? { ...c, opacity: 1 } : { ...c, opacity: 0.12 },
+      font: { ...(n.font||{}), color: hoverOn ? (n.font?.color || matchFont) : dimFont } };
+  }));
+  state.edges.update(state.edges.get().map(e => {
+    const c = e.color || {};
+    const hoverOn = e.from === nodeId || e.to === nodeId;
+    if (state.searchActive) {
+      const relatedOn = state.searchRelatedIds.has(e.from) && state.searchRelatedIds.has(e.to);
+      const strong    = state.searchMatchIds.has(e.from)   && state.searchMatchIds.has(e.to);
+      let op, w;
+      if (hoverOn || strong) { op = 1; w = strong ? Math.max(2.2, (e.width||1)*1.4) : e.width; }
+      else if (relatedOn)    { op = 0.7; w = e.width; }
+      else                   { op = 0.05; w = 0.6; }
+      return { id: e.id, color: { ...c, opacity: op }, width: w };
+    }
+    return { id: e.id, color: hoverOn ? { ...c, opacity: 1 } : { ...c, opacity: 0.05 } };
+  }));
+}
+
+// 悬停边时显示该边标签
+function showEdgeLabel(edgeId) {
+  const e = state.edges.get(edgeId);
+  if (e) state.edges.update({ id: edgeId, label: e.pred });
+}
+
+// 恢复节点/边亮度（blurNode 时调用）：搜索激活时回到搜索高亮层，否则全亮
+function dimReset() {
+  if (state.searchActive) {
+    // 将输入框中的查询作为重建搜索层的依据（若存在），否则降级为全亮
+    const q = ($('entSearchInput')?.value || '').trim();
+    if (q) { applySearchHighlight(q); return; }
+    // 兜底：清掉状态后走全亮
+    state.searchActive = false;
+  }
+  state.nodes.update(state.nodes.get().map(n => ({
+    id: n.id,
+    color: { ...(n.color||{}), opacity: 1 },
+    font: { ...(n.font||{}), color: n.font?.color || (isDark() ? '#e2e8f0' : '#0f172a') },
+    // 清除匹配描边
+    borderWidth: 0, borderColor: undefined
+  })));
+  state.edges.update(state.edges.get().map(e => {
+    const c = e.color || {};
+    return { id: e.id, color: { ...c, opacity: 0.55 }, label: state.zoomLow ? '' : e.pred, width: c._origWidth || e.width };
+  }));
+}
+
+// 展开邻居（按钮 / 双击节点）
+async function expandNode(name) {
+  if (!name) return;
+  try {
+    const d = await api('/api/entities/neighbors?name=' + encodeURIComponent(name) + '&depth=1&limit=30');
+    if (d.nodes && d.nodes.length) {
+      addNode(d.center.id, '中心', '', 'center');
+      for (const n of d.nodes) addNode(n.id, n.type, n.description, 'neighbor');
+      for (const e of d.edges) addEdge(e.source, e.target, e.predicate, e.weight);
+      applyDegreeStyling();
+      // 新节点加入后短暂重排布局（physics 平时已禁用，stabilize 会临时启用仿真再停止）
+      if (state.network) {
+        state.network.setOptions({ physics: { enabled: true } });
+        state.network.stabilize(80);
+        state.network.once('stabilizationIterationsDone', () => {
+          state.network.setOptions({ physics: { enabled: false } });
+        });
+      }
+    }
+  } catch(e) { console.error(e); }
+}
+
+// 实体详情面板
+async function showEntityDetail(entityId) {
+  state.currentEntityId = entityId;
+  const panel = $('detailPanel');
+  try {
+    const d = await api('/api/entities/detail?name=' + encodeURIComponent(entityId));
+    $('detName').textContent = d.id;
+    const badge = $('detType');
+    badge.textContent = d.type || '未知';
+    badge.className = 'badge';
+    $('detDegree').textContent = `${(d.neighbors||[]).length} 条关系 · 出现于 ${d.papers||0} 篇论文`;
+    $('detDesc').textContent = d.description || '暂无描述';
+    $('neighborList').innerHTML = (d.neighbors||[]).map(n =>
+      `<div class="neighbor-item" onclick="showEntityDetail('${esc(n.target)}')">
+         <span class="predicate">${esc(n.predicate)}</span>
+         <span class="arrow">→</span>
+         <span class="name">${esc(n.target)}</span>
+         <span class="weight">${(+n.weight||0).toFixed(2)}</span>
+       </div>`).join('') || '<div class="hint">暂无邻居</div>';
+    panel.style.display = 'block';
+  } catch(e) {
+    console.error(e);
+    panel.style.display = 'none';
+  }
+}
+
+// ============ 实体搜索（图谱工具栏） ============
+let _entSearchTimer = null;
+let _entResults = [];      // 当前下拉结果集
+let _entActiveIdx = -1;    // 键盘高亮索引
+
+function onEntSearchInput(value) {
+  clearTimeout(_entSearchTimer);
+  const q = (value || '').trim();
+  if (!q) {
+    _entResults = [];
+    hideEntSearch();
+    clearSearchHighlight(); // 清空搜索：恢复全图谱
+    return;
+  }
+  // 实时在当前图谱上做样式层高亮（不删节点、不改布局）
+  applySearchHighlight(q);
+  _entSearchTimer = setTimeout(async () => {
+    try {
+      const d = await api('/api/search?q=' + encodeURIComponent(q) + '&limit=12');
+      _entResults = d.entities || [];
+      _entActiveIdx = -1;
+      renderEntResults(_entResults);
+    } catch(e) { console.error(e); }
+  }, 220);
+}
+
+function renderEntResults(entities) {
+  const dd = $('entSearchDropdown');
+  if (!entities.length) {
+    dd.innerHTML = `<div class="empty">未找到匹配实体</div>`;
+    dd.classList.add('show');
+    return;
+  }
+  dd.innerHTML = entities.map((e, i) =>
+    `<div class="ent-result" data-idx="${i}" onclick="focusEntity('${esc(e.name)}')">
+       <span class="name" title="${esc(e.name)}">${esc(e.name)}</span>
+       <span class="meta">${e.type || '未知'} · ${e.degree || 0}度 · ${e.papers || 0}篇</span>
+     </div>`).join('');
+  dd.classList.add('show');
+}
+
+function onEntSearchKey(event) {
+  const dd = $('entSearchDropdown');
+  const input = $('entSearchInput');
+  if (!dd.classList.contains('show')) {
+    if (event.key === 'Enter' && _entResults.length) { focusEntity(_entResults[0].name); }
+    // 下拉已关闭时，Esc 清空搜索框 + 清除高亮（两步Esc：先关下拉，再清搜索）
+    else if (event.key === 'Escape' && (input?.value || '').trim()) {
+      input.value = '';
+      onEntSearchInput('');
+    }
+    return;
+  }
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    _entActiveIdx = (_entActiveIdx + 1) % _entResults.length;
+    highlightEntResult();
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    _entActiveIdx = (_entActiveIdx - 1 + _entResults.length) % _entResults.length;
+    highlightEntResult();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    const idx = _entActiveIdx >= 0 ? _entActiveIdx : 0;
+    if (_entResults[idx]) focusEntity(_entResults[idx].name);
+  } else if (event.key === 'Escape') {
+    hideEntSearch();
+  }
+}
+
+function highlightEntResult() {
+  document.querySelectorAll('.ent-result').forEach((el, i) => {
+    el.classList.toggle('active', i === _entActiveIdx);
+  });
+}
+
+function hideEntSearch() {
+  $('entSearchDropdown').classList.remove('show');
+  _entActiveIdx = -1;
+}
+
+// 聚焦实体：详情面板 + 展开邻居到图谱 + 选中/居中节点
+async function focusEntity(name) {
+  if (!name) return;
+  hideEntSearch();
+  $('entSearchInput').value = name;
+  // 1. 详情面板
+  showEntityDetail(name);
+  // 2. 若节点不在当前图谱，展开邻居把它加进来
+  let expanded = false;
+  if (!state.nodes.get(name)) {
+    await expandNode(name);
+    expanded = true;
+  }
+  // 3. 选中并居中该节点
+  if (state.network) {
+    try {
+      state.network.selectNodes([name]);
+      state.network.focus(name, { scale: 1.3, animation: { duration: 600, easingFunction: 'easeInOutQuad' } });
+    } catch(_) {}
+  }
+  // 4. 应用搜索高亮（expanded=true 时新节点也参与高亮分层）
+  applySearchHighlight(name);
+}
+
+// 点击搜索框外部关闭下拉
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.ent-search')) hideEntSearch();
+});
+
+// 按缩放级别同步节点/边标签显隐（低缩放隐藏，放大恢复）
+function updateZoomLabels(scale) {
+  const low = scale < 0.7;
+  if (low === state.zoomLow) return;
+  state.zoomLow = low;
+  state.nodes.update(state.nodes.get().map(n => ({
+    id: n.id,
+    label: low ? '' : (n.name ?? n.label)
+  })));
+  state.edges.update(state.edges.get().map(e => ({ id: e.id, label: low ? '' : e.pred })));
+}
+
+function zoomGraph(dir) {
+  if (!state.network) return;
+  const next = Math.max(0.1, Math.min(5, state.network.getScale() * (dir === 'in' ? 1.25 : 0.8)));
+  state.network.moveTo({ scale: next, animation: { duration: 200, easingFunction: 'easeInOutQuad' } });
+  updateZoomLabels(next); // 编程式缩放不触发 zoom 事件，手动同步标签显隐
+}
+
+function resetView() {
+  if (!state.network) { if (state.nodes.length) renderNetwork(); return; }
+  state.network.fit({ animation: true });
+  setTimeout(() => updateZoomLabels(state.network.getScale()), 250);
+}
+
+function clearGraph() {
+  state.nodes.clear();
+  state.edges.clear();
+  state.currentEntityId = null;
+  state.currentPaperSource = null;
+  $('detailPanel').style.display = 'none';
+  if (state.network) { try { state.network.destroy(); } catch(_){} state.network = null; }
+  $('graphStatus').textContent = '节点: 0 | 边: 0';
+}
+
+// 全库实体归一化：合并不同文章中语义相同的实体节点（解决同义节点割裂）
+// 两步走：先 dry_run 预览（合并/ALIAS 对数 + 样例），用户确认后再正式执行
+async function normalizeEntities() {
+  const btn = $('normalizeBtn');
+  if (btn.disabled) return;  // 防重复点击
+  const origText = btn.textContent;
+  try {
+    // 1) 预览阶段：dry_run 不写库，只统计 + 取样例
+    btn.disabled = true; btn.textContent = '⏳ 预览中...';
+    const preview = await api('/api/entities/normalize-all', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ dry_run: true })
+    });
+    const merges = preview.merged_pairs || 0;
+    const aliases = preview.alias_pairs || 0;
+    if (merges === 0 && aliases === 0) {
+      alert(`✅ 未发现需要归一化的同义实体\n\n扫描实体: ${preview.total}\n噪声过滤: ${preview.skipped_noise}\n\n图库已较为整洁，无重复节点。`);
+      return;
+    }
+    // 构造预览文案
+    let lines = [`扫描实体: ${preview.total}（已过滤噪声 ${preview.skipped_noise} 个）`,
+                 `待合并节点对: ${merges} 对（相似度 ≥ 0.85，将合并为同一节点）`,
+                 `待建立 ALIAS: ${aliases} 对（相似度 0.72~0.85，保留节点并建立同义关系）`];
+    if (preview.merge_preview && preview.merge_preview.length) {
+      lines.push('', '合并样例（最多 20 对）:');
+      preview.merge_preview.forEach(p => lines.push(`  • ${p.a}  ⇄  ${p.b}  (sim=${p.sim})`));
+    }
+    if (preview.alias_preview && preview.alias_preview.length) {
+      lines.push('', 'ALIAS 样例（最多 20 对）:');
+      preview.alias_preview.forEach(p => lines.push(`  • ${p.a}  ⇄  ${p.b}  (sim=${p.sim})`));
+    }
+    lines.push('', '合并会安全转移源节点的所有关系边、CONTAINS 关联与属性，然后删除源节点。',
+               '确认执行全库归一化？');
+    if (!(await confirmAction(lines.join('\n'), { okText: '执行归一化', danger: false }))) return;
+
+    // 2) 正式执行
+    btn.textContent = '🔄 合并中...';
+    const res = await api('/api/entities/normalize-all', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ dry_run: false })
+    });
+    alert(`✅ 归一化完成\n\n合并节点: ${res.merged_pairs}\n建立 ALIAS: ${res.alias_pairs}\n扫描实体: ${res.total}`);
+    // 刷新图谱与统计
+    loadPaperGraph();
+    if (typeof loadStatCards === 'function') loadStatCards();
+  } catch (e) {
+    alert('归一化失败: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = origText;
+  }
+}
+
+// 抓取当前实体的 arXiv 关联论文（下载 PDF 保存到数据集目录，不入库）
+async function fetchRelatedPapers() {
+  const name = state.currentEntityId;
+  if (!name) return;
+  const msg = $('fetchMsg');
+  msg.style.display = 'block';
+  msg.textContent = '🔍 正在搜索 arXiv 关联论文...';
+  try {
+    const r = await api('/api/entities/' + encodeURIComponent(name) + '/fetch-related?count=5', { method: 'POST' });
+    msg.textContent = r.message || '完成';
+    if (r.job_id) pollFetchJob(r.job_id, msg);
+    else if (r.downloaded > 0 && state.tabLoaded.lit) {
+      // 已下载新 PDF：同步刷新文献管理页的统计卡与论文列表（含待入库行）
+      loadStatCards(); loadInjectStats(); loadPapers(true);
+    }
+  } catch(e) {
+    msg.textContent = '❌ ' + (e.message || e);
+  }
+}
+
+// 轮询入库任务状态
+function pollFetchJob(jobId, el) {
+  let finished = false;
+  const tick = async () => {
+    if (finished) return;
+    try {
+      const s = await api('/api/inject/status/' + jobId);
+      if (el) el.textContent = `📥 抓取中 ${s.progress}% · ${s.phase || s.status}`;
+      if (['done','failed','stopped'].includes(s.status)) {
+        finished = true;
+        if (el) el.textContent = s.status === 'done'
+          ? `✅ 抓取完成（${s.phase}）`
+          : `⚠️ ${s.status}: ${s.error || s.phase}`;
+      }
+    } catch(e) { finished = true; }
+  };
+  tick();
+  const iv = setInterval(async () => { await tick(); if (finished) clearInterval(iv); }, 2000);
+}
+
+// ==================== 文献管理页 ====================
+const litState = { search:'', category:'', sort:'published', order:'desc', page:1, pageSize:10, totalPages:0, total:0 };
+let catCache = { cats:[], counts:[], total:0, totalAll:0, pending:0 };
+let afJobId = null;
+let afPollTimer = null;
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+function initLiterature() {
+  litState.page = 1;
+  loadInjectStats();
+  loadStatCards();
+  loadInjectTasks();
+  restoreAutoFetch();
+  loadPapers(true);
+  $('litSearch').addEventListener('input', debounce(() => loadPapers(true), 400));
+}
+
+// 顶部统计卡组（论文/实体/关系/待入库，真实数据）
+async function loadStatCards() {
+  try {
+    const [ov, inj, pp] = await Promise.all([
+      api('/api/knowledge/overview'),
+      api('/api/inject/check'),
+      api('/api/papers?limit=1')
+    ]);
+    $('stPapers').textContent = pp.total ?? 0;
+    $('stEntities').textContent = ov.entities ?? 0;
+    $('stRelations').textContent = ov.relations ?? 0;
+    $('stInject').textContent = (inj.new_files||[]).length;
+  } catch(e) { /* 统计卡失败静默，不影响主流程 */ }
+}
+
+// ---------- 入库面板 ----------
+let activeInjectJobId = null; // 当前正在注入的任务 ID（用于暂停按钮）
+
+function setInjectStopBtn(jobId) {
+  activeInjectJobId = jobId || null;
+  const btn = $('btnInjectStop');
+  btn.disabled = !activeInjectJobId;
+  btn.textContent = activeInjectJobId ? '⏸️ 暂停全部' : '⏸️ 暂停全部';
+}
+
+async function stopInject() {
+  if (!activeInjectJobId) return;
+  try {
+    const r = await api('/api/inject/stop-all', { method:'POST' });
+    const n = r.stopped_count || 0;
+    alert(n ? `已请求暂停全部 ${n} 个入库任务：当前论文处理完后中止后续` : '当前没有运行中的入库任务');
+    setInjectStopBtn(null);
+    loadInjectTasks();
+    loadInjectStats();
+  } catch(e) { alert('暂停失败: ' + e.message); }
+}
+
+async function loadInjectStats() {
+  try {
+    const r = await api('/api/inject/check');
+    $('totalPDF').textContent = r.total || 0;
+    $('newPDF').textContent = (r.new_files||[]).length;
+    $('dupPDF').textContent = (r.existing_files||[]).length;
+    const btn = $('btnInjectAll');
+    const newCnt = (r.new_files||[]).length;
+    // 有运行中任务时禁用入库按钮（避免重复触发）；无任务时按待入库数量决定
+    if (activeInjectJobId) {
+      btn.disabled = true;
+      btn.textContent = '🔁 入库进行中...';
+    } else {
+      btn.textContent = newCnt ? `🚀 入库全部新论文（${newCnt}）` : '🚀 入库全部新论文';
+      btn.disabled = !newCnt;
+    }
+  } catch(e) { console.error(e); }
+}
+
+// 防重复点击：injectDataset / uploadFiles 进行中标志
+let injectBusy = false;
+
+async function injectDataset() {
+  if (injectBusy) return;            // 重复点击直接忽略
+  if (activeInjectJobId) {           // 已有运行中任务
+    alert('已有入库任务进行中，请等待完成或点击暂停后再试');
+    return;
+  }
+  injectBusy = true;
+  const btn = $('btnInjectAll');
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ 启动中...';
+  try {
+    const r = await api('/api/inject/start', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ mode:'dataset', skip_translate:true }) });
+    setInjectStopBtn(r.job_id || null);
+    loadInjectTasks();
+    loadInjectStats();   // 会因 activeInjectJobId 设置而保持禁用
+    if (r.job_id) pollInjectJob(r.job_id);
+  } catch(e) {
+    alert('启动失败: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = origText;
+  } finally {
+    injectBusy = false;
+  }
+}
+
+async function uploadFiles() {
+  if (injectBusy) return;
+  const input = $('fileInput');
+  if (!input.files || !input.files.length) { alert('请先选择 PDF 文件'); return; }
+  if (activeInjectJobId) {
+    alert('已有入库任务进行中，请等待完成或点击暂停后再试');
+    return;
+  }
+  injectBusy = true;
+  const btn = $('btnUpload');
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ 上传中...';
+  const fd = new FormData();
+  for (const f of input.files) fd.append('files', f);
+  try {
+    const r = await api('/api/inject/upload', { method:'POST', body: fd });
+    input.value = '';
+    updateFileNames();
+    setInjectStopBtn(r.job_id || null);
+    loadInjectTasks();
+    loadInjectStats();
+    if (r.job_id) pollInjectJob(r.job_id);
+  } catch(e) {
+    alert('上传失败: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = origText;
+  } finally {
+    injectBusy = false;
+  }
+}
+
+// 已选文件列表：显示文件名、启用上传按钮
+function updateFileNames() {
+  const input = $('fileInput');
+  const namesEl = $('fileNames');
+  const btn = $('btnUpload');
+  const files = input.files || [];
+  if (files.length) {
+    const list = Array.from(files).map(f => f.name).join('<br>');
+    namesEl.innerHTML = `📄 已选 ${files.length} 个文件：<br>${list}`;
+    btn.disabled = false;
+  } else {
+    namesEl.textContent = '';
+    btn.disabled = true;
+  }
+}
+
+(function() {
+  const input = document.getElementById('fileInput');
+  if (input) input.addEventListener('change', updateFileNames);
+})();
+
+async function loadInjectTasks() {
+  try {
+    const r = await api('/api/inject/jobs');
+    const jobs = (r.jobs||[]).slice(0,4);
+    $('taskList').innerHTML = jobs.map(renderInjectJob).join('') || '<div class="hint">暂无入库任务</div>';
+    const active = jobs.filter(j => ['queued','running'].includes(j.status));
+    if (!active.length) renderGauge(null);
+    // 存在运行中任务时，启用暂停按钮并指向最新任务
+    if (active.length) setInjectStopBtn(active[0].id);
+    else setInjectStopBtn(null);
+    jobs.forEach(j => { if (['queued','running'].includes(j.status)) pollInjectJob(j.id); });
+  } catch(e) { console.error(e); }
+}
+
+// 入库仪表盘：圆形表盘实时显示入库进度
+const GAUGE_CIRC = 2 * Math.PI * 52; // r=52
+function renderGauge(job) {
+  const fill = $('gaugeFill');
+  const wrap = $('gaugeWrap');
+  const pctEl = $('gaugePct'), stEl = $('gaugeStatus'), infoEl = $('gaugeInfo');
+  if (!job) {
+    fill.style.strokeDashoffset = GAUGE_CIRC;
+    pctEl.textContent = '0%';
+    stEl.textContent = '待机';
+    infoEl.textContent = '暂无入库任务';
+    wrap.className = 'gauge-wrap';
+    return;
+  }
+  const pct = Math.max(0, Math.min(100, +(job.progress||0)));
+  fill.style.strokeDashoffset = GAUGE_CIRC * (1 - pct/100);
+  pctEl.textContent = pct + '%';
+  const icons = { queued:'⏳', running:'🔁', done:'✅', failed:'❌', stopped:'⏹' };
+  const names = { queued:'排队中', running:'入库中', done:'已完成', failed:'失败', stopped:'已停止' };
+  stEl.textContent = (icons[job.status]||'') + ' ' + (names[job.status]||job.status);
+  const proc = job.done != null && job.total != null ? ` ${job.done}/${job.total} 篇` : '';
+  const lastLog = (job.log||[]).slice(-1)[0] || '';
+  infoEl.textContent = `${job.phase||job.status}${proc}${lastLog ? ' · ' + lastLog : ''}`;
+  wrap.className = 'gauge-wrap ' + (job.status==='done' ? 'done' : (job.status==='failed'||job.status==='stopped') ? 'failed' : '');
+}
+
+function renderInjectJob(j) {
+  const icons = { queued:'⏳', running:'🔁', done:'✅', failed:'❌', stopped:'⏹' };
+  const lastLog = (j.log||[]).slice(-1)[0] || '';
+  return `<div class="task-item" data-id="${esc(j.id)}">
+    <div class="task-head"><span>${icons[j.status]||'📄'} ${esc(j.name||j.kind)}</span>
+      <span style="color:var(--text-dim)">${j.progress}%</span></div>
+    <div class="bar"><div style="width:${j.progress}%"></div></div>
+    <div class="log">${esc(j.phase||j.status)}${lastLog ? '<br>'+esc(lastLog) : ''}</div>
+  </div>`;
+}
+
+async function pollInjectJob(jobId) {
+  let iv = null;
+  const tick = async () => {
+    try {
+      const s = await api('/api/inject/status/' + jobId);
+      const el = document.querySelector(`.task-item[data-id="${jobId}"]`);
+      if (el) el.outerHTML = renderInjectJob(s);
+      renderGauge(s); // 同步更新仪表盘
+      if (['done','failed','stopped'].includes(s.status)) {
+        if (iv) clearInterval(iv);
+        if (activeInjectJobId === jobId) setInjectStopBtn(null);
+        loadInjectStats();
+      }
+    } catch(e) { if (iv) clearInterval(iv); }
+  };
+  await tick();
+  iv = setInterval(tick, 2000);
+}
+
+// ---------- 定时抓取 ----------
+async function startAutoFetch() {
+  const query = $('afQuery').value.trim();
+  const categories = $('afCategories').value.trim();
+  if (!query && !categories) { alert('请填写搜索词或分类至少一项'); return; }
+  try {
+    const r = await api('/api/autofetch/start', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        query, categories,
+        max_results: parseInt($('afMax').value) || 10,
+        interval_min: parseFloat($('afInterval').value) || 60
+      }) });
+    afJobId = r.job_id;
+    pollAutoFetch(afJobId);
+  } catch(e) { alert('启动失败: ' + e.message); }
+}
+
+async function stopAutoFetch() {
+  if (!afJobId) return;
+  try {
+    const s = await api('/api/autofetch/stop/' + afJobId, { method:'POST' });
+    updateAFStatus(s);
+  } catch(e) {
+    // 任务已不存在（如服务重启后内存清空）：视为已停止，重置 UI 而非报错
+    console.warn('停止定时抓取:', e.message);
+    afJobId = null;
+    if (afPollTimer) { clearInterval(afPollTimer); afPollTimer = null; }
+    updateAFStatus({ status:'stopped' });
+  }
+}
+
+async function pollAutoFetch(jobId) {
+  if (afPollTimer) clearInterval(afPollTimer);
+  const tick = async () => {
+    try {
+      const s = await api('/api/autofetch/status/' + jobId);
+      updateAFStatus(s);
+      if (s.status !== 'running') { if (afPollTimer) { clearInterval(afPollTimer); afPollTimer = null; } }
+    } catch(e) {
+      // 任务消失（服务重启）：停止轮询并重置
+      console.warn('轮询定时抓取:', e.message);
+      if (afPollTimer) { clearInterval(afPollTimer); afPollTimer = null; }
+      updateAFStatus({ status:'stopped' });
+    }
+  };
+  await tick();
+  afPollTimer = setInterval(tick, 5000);
+}
+
+function updateAFStatus(s) {
+  const el = $('afStatus');
+  if (!el) return;
+  const running = s.status === 'running';
+  const lastResult = s.last_result ? ` · ${esc(s.last_result)}` : '';
+  const err = s.error ? `<br><span style="color:var(--err);opacity:.9">❌ ${esc(s.error)}</span>` : '';
+  if (running) {
+    el.className = 'af-status';
+    el.innerHTML = `🔁 运行中 · 已执行 <b>${s.runs||0}</b> 轮 · 间隔 ${s.interval_min||'?'} 分钟<br>
+      <span style="opacity:.8">${esc(s.query||'')} ${esc(s.categories||'')} · 上次新增 ${s.last_new||0} 篇${lastResult}</span>${err}`;
+    $('btnAFStart').disabled = true;
+    $('btnAFStop').disabled = false;
+  } else {
+    const tag = s.status === 'failed' ? '❌ 失败' : (s.status === 'done' ? '✅ 已完成' : '⏹ 已停止');
+    el.className = 'af-status ' + (s.status === 'failed' ? 'stopped' : 'stopped');
+    el.innerHTML = `${tag} · 共执行 <b>${s.runs||0}</b> 轮${lastResult}${err}`;
+    $('btnAFStart').disabled = false;
+    $('btnAFStop').disabled = true;
+  }
+}
+
+async function restoreAutoFetch() {
+  try {
+    const r = await api('/api/autofetch/jobs');
+    const running = (r.jobs||[]).find(j => j.status === 'running');
+    if (running) { afJobId = running.id; updateAFStatus(running); pollAutoFetch(running.id); }
+    else updateAFStatus({ status:'stopped' });
+  } catch(e) { console.error(e); }
+}
+
+// ---------- 分类与论文列表 ----------
+function renderCategories() {
+  const cats = catCache.cats || [];
+  const catIcon = (c) => {
+    const map = { 'cs.AI':'🤖','cs.CL':'💬','cs.LG':'📊','cs.CV':'👁️','cs.RO':'🦾','cs.NE':'🌐','cs.SE':'⚙️','cs.DS':'🔢','stat':'📈','astro':'🔭','cond-mat':'⚛️','hep-th':'✨','quant-ph':'🔬','q-bio':'🧬','eess':'🎙️','cs':'💻' };
+    for (const k in map) if (c.startsWith(k)) return map[k];
+    return '📂';
+  };
+  $('catList').innerHTML =
+    `<div class="lit-cat ${!litState.category?'active':''}" onclick="filterCat('')"><span class="cat-emoji">📚</span><span class="cat-name">全部</span><span class="count">${catCache.total||0}</span></div>` +
+    cats.map(c => `<div class="lit-cat ${litState.category===c?'active':''}" onclick="filterCat('${esc(c)}')"><span class="cat-emoji">${catIcon(c)}</span><span class="cat-name">${esc(c)}</span><span class="count">${(catCache.counts.find(x=>x.cat===c)||{}).count||0}</span></div>`).join('');
+  $('catStats').innerHTML = `<div style="display:flex;gap:12px;margin-top:4px"><div><span style="font-size:20px;font-weight:700;color:var(--primary)">${catCache.totalAll||0}</span><div style="font-size:11px;color:var(--text-dim)">库内论文</div></div><div><span style="font-size:20px;font-weight:700;color:#d97706">${catCache.pending||0}</span><div style="font-size:11px;color:var(--text-dim)">待入库 PDF</div></div></div>`;
+}
+
+function filterCat(cat) { litState.category = cat; loadPapers(true); }
+
+function showLitSkeleton() {
+  $('litBody').innerHTML = Array.from({length:5}, () =>
+    `<tr><td colspan="7"><div class="skeleton" style="height:34px"></div></td></tr>`).join('');
+}
+
+async function loadPapers(resetPage) {
+  if (resetPage) litState.page = 1;
+  showLitSkeleton();
+  litState.search = $('litSearch').value.trim();
+  const offset = (litState.page - 1) * litState.pageSize;
+  try {
+    const r = await api(`/api/papers?q=${encodeURIComponent(litState.search)}&category=${encodeURIComponent(litState.category)}&sort=${litState.sort}&order=${litState.order}&offset=${offset}&limit=${litState.pageSize}`);
+    catCache = { cats: r.categories||[], counts: r.category_counts||[], total: r.total||0, totalAll: r.total_all||0, pending: r.pending_count||0 };
+    renderCategories();
+    renderPapers(r.papers||[]);
+    litState.total = r.total || 0;
+    litState.totalPages = Math.max(1, Math.ceil(litState.total / litState.pageSize));
+    renderLitFooter();
+    requestAnimationFrame(fixLitTableScrollbar);
+  } catch(e) {
+    $('litBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--err);padding:40px">加载失败: ${esc(e.message)}</td></tr>`;
+    requestAnimationFrame(fixLitTableScrollbar);
+  }
+}
+
+function sortBy(field) {
+  if (litState.sort === field) litState.order = litState.order === 'desc' ? 'asc' : 'desc';
+  else { litState.sort = field; litState.order = 'desc'; }
+  $('litSort').value = litState.sort;
+  $('litOrder').value = litState.order;
+  loadPapers(true);
+}
+
+function renderPapers(papers) {
+  const catTagClass = (cat) => {
+    if (!cat) return 'default';
+    if (cat.startsWith('cs.') || cat === 'cs') return 'cs';
+    if (cat.startsWith('stat')) return 'stat';
+    if (cat.startsWith('astro')) return 'astro';
+    return 'default';
+  };
+  const countClass = (n) => {
+    if (!n) return 'zero';
+    if (n < 5) return 'low';
+    if (n < 20) return 'mid';
+    return 'high';
+  };
+  $('litBody').innerHTML = papers.map(p => {
+    const cats = (p.categories || []).slice(0, 2).map(c =>
+      `<span class="cat-tag ${catTagClass(c)}">${esc(c)}</span>`).join('') || '<span class="cat-tag default">-</span>';
+    const ent = p.entities || 0, rel = p.relations || 0;
+    const badge = p.status === 'pending'
+      ? '<span class="badge warn">待入库</span>'
+      : (ent || rel) ? `<span class="badge">${ent}/${rel}</span>` : '';
+    return `<tr>
+      <td class="title-cell" title="${esc(p.title||p.source)}" onclick="showPaperDetail('${esc(p.source)}')">${esc(p.title||p.source)}</td>
+      <td class="overflow-cell" style="color:var(--text-dim);font-size:13px" title="${esc((p.authors||[]).join(', '))}">${esc((p.authors||[]).slice(0,3).join(', ') || '-')}</td>
+      <td class="overflow-cell" style="font-size:13px;color:var(--text-dim)">${esc((p.published||'').slice(0,10) || '-')}</td>
+      <td class="overflow-cell">${cats}</td>
+      <td class="overflow-cell" style="text-align:center"><span class="count-badge ${countClass(ent)}">${ent}</span></td>
+      <td class="overflow-cell" style="text-align:center"><span class="count-badge ${countClass(rel)}">${rel}</span></td>
+      <td class="action-cell"><div style="display:flex;gap:4px;align-items:center">
+        ${badge ? `<span style="margin-right:4px">${badge}</span>` : ''}
+        <button class="row-btn" onclick="viewInGraph('${esc(p.source)}')" title="在图谱中查看">🕸️</button>
+        <button class="row-btn" onclick="reextractMath('${esc(p.source)}', this)" title="重建公式流（MinerU 解析 + 公式抽取）" style="color:#7c3aed;border-color:rgba(124,58,237,.2)">🔬</button>
+        <button class="row-btn" onclick="showPaperDetail('${esc(p.source)}')" title="查看详情">📄</button>
+        <button class="row-btn" onclick="deletePaper('${esc(p.source)}')" title="清除该论文全部节点" style="color:var(--err);border-color:rgba(220,38,38,.2)">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;padding:60px 20px"><div style="font-size:48px;margin-bottom:12px">📭</div><div style="color:var(--text-dim);font-size:14px">暂无论文，可在左侧启动入库</div></td></tr>`;
+}
+
+function renderLitFooter() {
+  const cur = litState.page, last = litState.totalPages;
+  const show = new Set([1, last, cur-1, cur, cur+1]);
+  const pages = [];
+  for (let i=1;i<=last;i++) if (show.has(i)) pages.push(i);
+  const nums = pages.map((p,idx) =>
+    (idx>0 && p-pages[idx-1]>1 ? '<span style="padding:0 6px">…</span>' : '') +
+    `<button class="page-btn ${p===cur?'active':''}" onclick="gotoPage(${p})">${p}</button>`).join('');
+  $('litFooter').innerHTML = `<span>共 ${litState.total} 篇 · 第 ${cur}/${last} 页</span>
+    <span style="display:flex;gap:4px;align-items:center">
+      <button class="page-btn" onclick="gotoPage(${cur-1})" ${cur<=1?'disabled':''}>‹</button>
+      ${nums}
+      <button class="page-btn" onclick="gotoPage(${cur+1})" ${cur>=last?'disabled':''}>›</button>
+    </span>`;
+}
+
+function fixLitTableScrollbar() {
+  const wrap = document.querySelector('.lit-table-wrap');
+  const table = document.querySelector('#litTable');
+  if (!wrap || !table) return;
+  const scrollbarWidth = wrap.offsetWidth - wrap.clientWidth;
+  if (scrollbarWidth > 0 && wrap.scrollHeight > wrap.clientHeight) {
+    table.style.width = `calc(100% + ${scrollbarWidth}px)`;
+    table.style.marginRight = `-${scrollbarWidth}px`;
+  } else {
+    table.style.width = '';
+    table.style.marginRight = '';
+  }
+}
+
+function gotoPage(p) {
+  if (p < 1 || p > litState.totalPages) return;
+  litState.page = p;
+  loadPapers();
+}
+
+async function deletePaper(source) {
+  if (!(await confirmAction(`确定清除「${source}」的全部图谱节点吗？\n\n- 该论文专属实体将被删除\n- 与其他论文共享的实体保留\n- 该论文产生的全部关系边删除`))) return;
+  try {
+    const r = await api('/api/papers/' + encodeURIComponent(source), { method:'DELETE' });
+    alert(`已清除：${r.deleted_entities} 个实体节点、${r.deleted_edges} 条关系边\n共享实体摘除 ${r.shared_detached} 处` + (r.mysql_resynced ? '' : '\n(MySQL 镜像未同步)'));
+    loadPapers(true);
+    loadInjectStats();
+    loadSideStatus();
+  } catch(e) { alert('清除失败: ' + e.message); }
+}
+
+async function clearAllPapers() {
+  if (!(await confirmAction(`确定清空整个知识库图谱吗？\n\n- 全部论文节点（含待入库 PDF 记录）\n- 全部公式节点\n- 全部实体与关系边\n\n此操作不可恢复！PDF 文件本身不会被删除，将重新出现在待入库列表。`))) return;
+  try {
+    const r = await api('/api/papers', { method:'DELETE' });
+    alert(`已清空知识库：${r.deleted_nodes} 个节点` + (r.mysql_resynced ? '' : '\n(MySQL 镜像未同步)'));
+    loadPapers(true);
+    loadInjectStats();
+    loadSideStatus();
+  } catch(e) { alert('清除失败: ' + e.message); }
+}
+
+// 重建公式流：对已入库论文重新跑 MinerU + 公式抽取（不重新翻译）
+async function reextractMath(source, btn) {
+  if (!(await confirmAction(`对「${source}」重新抽取公式/定理？\n\n- 将删除该论文旧 Formula 节点\n- MinerU 解析 + LLM 抽取（约 1~2 分钟）\n- 完成后可在图谱「📐 公式流」查看`, { okText: '重新抽取', danger: false }))) return;
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+  try {
+    const r = await api('/api/papers/' + encodeURIComponent(source) + '/reextract-math', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+    });
+    const w = r.warnings && r.warnings.length ? `\n⚠️ ${r.warnings.length} 条验证告警` : '';
+    alert(`✅ 公式流重建完成\n- 删除旧公式 ${r.deleted_old} 个\n- 抽取元素 ${r.elements} 个（公式 ${r.formulas||0} / 定理类 ${r.theorems||0}）\n- 关系边 ${r.relations} 条${w}`);
+    // 若当前在图谱页的公式流视图，刷新
+    if (state.currentTab === 'graph' && state.graphView === 'formula') loadPaperGraph();
+  } catch(e) { alert('公式重建失败: ' + e.message); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = orig || '🔬'; } }
+}
+
+async function showPaperDetail(source) {
+  try {
+    const d = await api('/api/knowledge/paper/' + encodeURIComponent(source) + '?limit=5');
+    const p = d.paper || {};
+    $('modalTitle').textContent = '📄 论文详情';
+    $('modalBody').innerHTML = `
+      <div class="m-label">标题</div><div class="m-value" style="font-weight:600">${esc(p.title||p.source)}</div>
+      <div class="m-label">作者</div><div class="m-value">${esc((p.authors||[]).join(', ')||'—')}</div>
+      <div class="m-label">发布时间 / 分类</div>
+      <div class="m-value">${esc(p.published||'—')} · ${esc((p.categories||[]).join(', ')||'—')}</div>
+      <div class="m-label">摘要</div>
+      <div class="m-value" style="color:var(--text-dim)">${esc(p.abstract||'（无摘要）')}</div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="viewInGraph('${esc(p.source)}')">🕸️ 在图谱中查看</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('modal').classList.remove('active')">关闭</button>
+      </div>`;
+    $('modal').classList.add('active');
+  } catch(e) { alert('加载详情失败: ' + e.message); }
+}
+
+function viewInGraph(source) {
+  $('modal').classList.remove('active');
+  $('paperFilter').value = source;
+  switchTab('graph');
+  loadPaperGraph();
+}
+
+// ==================== 智能问答 ====================
+async function askQA() {
+  const input = $('qaInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const box = $('chatMessages');
+  box.innerHTML += `<div style="align-self:flex-end; background:var(--primary); color:#fff; padding:12px 16px; border-radius:14px; max-width:80%; line-height:1.6;">${esc(q)}</div>`;
+  input.value = '';
+  box.scrollTop = box.scrollHeight;
+  const loading = document.createElement('div');
+  loading.style.cssText = 'align-self:flex-start; color:var(--text-dim); font-size:13px;';
+  loading.textContent = '🤔 正在结合知识图谱思考...';
+  box.appendChild(loading);
+  box.scrollTop = box.scrollHeight;
+  try {
+    const r = await api('/api/qa/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ question: q }) });
+    const ev = (r.evidence||[]).map(e => `• <b>${esc(e.from)}</b> → ${esc(e.predicate)} → <b>${esc(e.to)}</b>`).join('<br>');
+    loading.outerHTML = `<div style="align-self:flex-start; background:var(--card); padding:14px 18px; border-radius:14px; border:1px solid var(--border); max-width:80%; line-height:1.7; font-size:13px;">
+      <div style="white-space:pre-wrap">${esc(r.answer)}</div>
+      ${ev ? `<div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); color:var(--text-dim); font-size:13px; line-height:1.7;"><b>📎 证据路径</b><br>${ev}</div>` : ''}
+    </div>`;
+  } catch(e) {
+    loading.outerHTML = `<div style="align-self:flex-start; color:var(--err); font-size:13px;">❌ ${esc(e.message)}</div>`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+// ==================== 争议挖掘 ====================
+// 后端 brain_kg/controversy.py 已把"谓词字符串不同"细分为
+// 直接否定 / 反义对立 / 方向倒置 / 语义分歧 / 视角差异 / 同义表达 六档，
+// 前端只负责展示分级结果、证据链与 LLM 复核，不再自己做过滤判断。
+const cvState = { items: [], total: 0, offset: 0, limit: 20, entity: '', type: '',
+                  sort: 'score', minSeverity: 0.4, typeMeta: {}, detail: {}, open: {} };
+
+function initControversy() {
+  loadControversyOverview();
+  loadControversyEntities();
+  loadControversyTopics();
+}
+
+function cvPct(v) { return Math.round(100 * (+v || 0)) + '%'; }
+function cvColor(c) { return (cvState.typeMeta[c] || {}).color || 'var(--text-dim)'; }
+function cvLabel(c) { return (cvState.typeMeta[c] || {}).label || c || '未分类'; }
+function cvQuote(s) { return esc(s).replace(/'/g, '&#39;'); }
+
+// ---------- 概览统计条 ----------
+async function loadControversyOverview() {
+  try {
+    const d = await api('/api/controversy/overview?min_severity=' + cvState.minSeverity);
+    ((d.lexicon || {}).conflict_types || []).forEach(t => { cvState.typeMeta[t.type] = t; });
+    cvFillTypeSelect();
+    const s = d.summary || {};
+    const g = d.graph || {};
+    const dist = (s.by_type || []).map(t =>
+      `<span style="color:${t.color}">●</span> ${esc(t.label)} ${t.count}`).join('　') || '无';
+    $('cvStats').innerHTML = [
+      ['候选实体对', d.candidate_pairs, d.candidate_edges + ' 条多断言边'],
+      ['真实争议', d.controversial_pairs, '阈值 ≥ ' + (+d.min_severity).toFixed(2)],
+      ['已滤除噪声', d.filtered_noise, '同义 / 一致表述'],
+      ['平均严重度', (+(s.avg_severity || 0)).toFixed(2), '最高 ' + (+(s.max_severity || 0)).toFixed(2)],
+      ['涉及论文', s.papers || 0, '全库 ' + (g.papers != null ? g.papers : '-') + ' 篇'],
+      ['带原文依据', d.evidence_ready || 0, (d.lexicon || {}).groups + ' 个语义组词典']
+    ].map(item => `<div class="cv-stat"><span class="k">${esc(item[0])}</span>
+        <span class="v">${esc(String(item[1] == null ? 0 : item[1]))}</span>
+        <span class="s">${esc(String(item[2]))}</span></div>`).join('')
+      + `<div class="cv-stat" style="grid-column:1/-1"><span class="k">冲突类型分布</span>
+          <span class="s" style="font-size:12px">${dist}</span></div>`;
+  } catch (e) {
+    $('cvStats').innerHTML =
+      `<div class="cv-stat" style="grid-column:1/-1;color:var(--err)">概览加载失败: ${esc(e.message)}</div>`;
+  }
+}
+
+function cvFillTypeSelect() {
+  const sel = $('cvType');
+  if (!sel || sel.dataset.filled) return;
+  const order = ['negation', 'antonym', 'directional', 'divergent', 'facet', 'synonym'];
+  sel.innerHTML = '<option value="">全部类型</option>' + order
+    .filter(t => cvState.typeMeta[t])
+    .map(t => `<option value="${t}">${esc(cvState.typeMeta[t].label)}</option>`).join('');
+  sel.dataset.filled = '1';
+}
+
+// ---------- 左侧争议实体榜 ----------
+async function loadControversyEntities() {
+  $('controversyEntityList').innerHTML = '<div class="hint" style="text-align:center;padding:40px">加载中...</div>';
+  try {
+    const r = await api('/api/controversy/entities?limit=30&min_severity=' + cvState.minSeverity);
+    const list = r.entities || [];
+    if (!list.length) {
+      $('controversyEntityList').innerHTML =
+        '<div class="hint" style="text-align:center;padding:40px">当前阈值下暂无争议实体<br>可调低严重度阈值</div>';
+      return;
+    }
+    $('controversyEntityList').innerHTML = list.map(e => `
+      <div class="lit-cat ${cvState.entity === e.entity ? 'active' : ''}" style="margin-bottom:4px"
+           onclick="cvPickEntity('${cvQuote(e.entity)}')"
+           title="最高严重度 ${(+e.max_severity).toFixed(2)}｜谓词：${esc((e.predicates || []).join('、'))}">
+        <span class="cat-emoji" style="color:${cvColor(e.top_type)}">●</span>
+        <span class="cat-name">${esc(e.entity)}</span>
+        <span class="count">${e.conflicts} 争议 · ${e.paper_count} 篇</span>
+      </div>`).join('');
+  } catch (e) {
+    $('controversyEntityList').innerHTML =
+      `<div class="hint" style="text-align:center;padding:30px;color:var(--err)">加载失败: ${esc(e.message)}</div>`;
+  }
+}
+
+function cvPickEntity(name) {
+  cvState.entity = (cvState.entity === name) ? '' : name;
+  $('cvEntity').value = cvState.entity;
+  cvState.offset = 0;
+  loadControversyEntities();
+  loadControversyTopics();
+}
+
+// ---------- 筛选 / 分页 ----------
+function cvApplyFilters() {
+  cvState.minSeverity = +$('cvSeverity').value;
+  cvState.type = $('cvType').value;
+  cvState.sort = $('cvSort').value;
+  cvState.entity = $('cvEntity').value.trim();
+  cvState.offset = 0;
+  loadControversyTopics();
+  loadControversyEntities();
+  loadControversyOverview();
+}
+
+function cvPage(delta) {
+  const next = cvState.offset + delta * cvState.limit;
+  if (next < 0 || next >= cvState.total) return;
+  cvState.offset = next;
+  loadControversyTopics();
+}
+
+// ---------- 争议列表 ----------
+async function loadControversyTopics() {
+  $('controversyList').innerHTML = '<div class="hint" style="text-align:center;padding:30px">挖掘中...</div>';
+  const q = new URLSearchParams({
+    limit: cvState.limit, offset: cvState.offset, min_severity: cvState.minSeverity,
+    sort: cvState.sort, conflict_type: cvState.type, entity: cvState.entity
+  });
+  try {
+    const r = await api('/api/controversy/topics?' + q);
+    cvState.items = r.controversies || [];
+    cvState.total = r.total || 0;
+    const scope = cvState.entity ? '「' + cvState.entity + '」相关' : '全库';
+    $('cvListMeta').textContent =
+      scope + '命中 ' + cvState.total + ' 组矛盾（严重度 ≥ ' + (+r.min_severity).toFixed(2) + '）';
+    if (!cvState.items.length) {
+      $('controversyList').innerHTML =
+        '<div class="hint" style="text-align:center;padding:30px">未发现符合条件的跨论文矛盾<br>可调低严重度阈值或清除实体筛选</div>';
+      $('cvPager').innerHTML = '';
+      return;
+    }
+    cvRenderList();
+    const from = cvState.offset + 1, to = cvState.offset + cvState.items.length;
+    $('cvPager').innerHTML = cvState.total > cvState.limit ? `
+      <button class="btn btn-ghost btn-sm" onclick="cvPage(-1)" ${cvState.offset === 0 ? 'disabled' : ''}>← 上一页</button>
+      <span>${from}-${to} / ${cvState.total}</span>
+      <button class="btn btn-ghost btn-sm" onclick="cvPage(1)" ${to >= cvState.total ? 'disabled' : ''}>下一页 →</button>` : '';
+  } catch (e) {
+    $('controversyList').innerHTML =
+      `<div class="hint" style="text-align:center;padding:30px;color:var(--err)">加载失败: ${esc(e.message)}</div>`;
+    $('cvPager').innerHTML = '';
+  }
+}
+
+function cvRenderList() { $('controversyList').innerHTML = cvState.items.map(cvCard).join(''); }
+
+function cvClaimRow(c) {
+  const rev = c.direction === 'reverse';
+  const tags = [
+    c.group_label ? '<span class="badge">' + esc(c.group_label) + '</span>' : '',
+    c.negated ? '<span class="badge warn">否定式</span>' : '',
+    c.passive ? '<span class="badge warn">被动式</span>' : '',
+    c.weight != null ? '<span class="hint">置信 ' + (+c.weight).toFixed(2) + '</span>' : ''
+  ].join(' ');
+  return `<div class="cv-claim ${rev ? 'rev' : ''}">
+    <span class="ttl">《${esc(c.title || c.source)}》</span>
+    <span class="hint">${c.year ? c.year + ' 年' : '年份未知'}${rev ? '　↩ 反向断言' : ''}</span><br>
+    <code>${esc(c.head)}</code>
+    <span class="pred" style="color:${c.negated ? 'var(--err)' : 'var(--primary)'}">${esc(c.predicate)}</span>
+    <code>${esc(c.tail)}</code> ${tags}
+    ${c.evidence ? '<div class="cv-ev">📎 ' + esc(c.evidence) + '</div>' : ''}
+  </div>`;
+}
+
+function cvCard(c, i) {
+  const color = c.conflict_color || cvColor(c.conflict_type);
+  const span = c.year_span || [];
+  const years = span.length ? (span[0] === span[span.length - 1]
+    ? span[0] + ' 年' : span[0] + '–' + span[span.length - 1] + ' 年') : '年份未知';
+  const multi = (c.conflict_types || []).length > 1
+    ? '<span>并存类型：' + (c.conflict_types || []).map(cvLabel).map(esc).join('、') + '</span>' : '';
+  const evTag = c.has_evidence
+    ? '<span style="color:var(--ok)">✓ 含原文依据</span>' : '<span>无原文依据</span>';
+  const extra = cvState.open[c.pair_key]
+    ? (cvState.detail[c.pair_key] || '<div class="hint">证据链加载中...</div>') : '';
+  return `<div class="cv-item">
+    <div class="cv-item-head">
+      <span class="cv-type" style="background:${color}">${esc(c.conflict_label)}</span>
+      <span class="pair">${esc(c.entity)} ⟷ ${esc(c.target)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="cvToggleDetail(${i})">🔍 证据链</button>
+      <button class="btn btn-ghost btn-sm" onclick="analyzeControversy(${i})">🤖 LLM 复核</button>
+    </div>
+    <div class="cv-sev"><i style="width:${cvPct(c.severity)};background:${color}"></i></div>
+    <div class="cv-meta">
+      <span>严重度 <b>${(+c.severity).toFixed(2)}</b></span>
+      <span>综合评分 <b>${(+c.score).toFixed(2)}</b></span>
+      <span>${c.paper_count} 篇论文 / ${c.claim_count} 条断言</span>
+      <span>${years}</span>${multi}${evTag}
+    </div>
+    <div class="cv-reason">判定依据：${esc(c.reason)}</div>
+    ${(c.claims || []).map(cvClaimRow).join('')}
+    ${extra}
+  </div>`;
+}
+
+// ---------- 证据链详情 ----------
+async function cvToggleDetail(i) {
+  const c = cvState.items[i];
+  if (!c) return;
+  const key = c.pair_key;
+  if (cvState.open[key]) { delete cvState.open[key]; cvRenderList(); return; }
+  cvState.open[key] = true;
+  cvRenderList();
+  try {
+    const d = await api('/api/controversy/detail?entity=' + encodeURIComponent(c.entity) +
+                        '&target=' + encodeURIComponent(c.target));
+    const ents = Object.keys(d.entity_meta || {}).map(k => d.entity_meta[k]).map(e => `
+      <div class="cv-claim"><span class="ttl">${esc(e.id)}</span>
+        <span class="hint">${esc(e.type || '未知类型')}｜连接度 ${e.degree}｜出现于 ${e.papers} 篇</span><br>
+        <span class="hint">${esc(e.description || '（无描述）')}</span></div>`).join('');
+    const pairs = (d.conflicts || []).map(x => `<li>
+      <span class="cv-type" style="background:${cvColor(x.type)};font-size:10px">${esc(x.label)} ${(+x.severity).toFixed(2)}</span>
+      《${esc(x.paper1)}》<b>${esc(x.pred1)}</b> vs 《${esc(x.paper2)}》<b>${esc(x.pred2)}</b>
+      <span class="hint">${esc(x.reason)}</span></li>`).join('');
+    const papers = (d.papers || []).map(p => `<li><b>${esc(p.title || p.source)}</b>
+      <span class="hint">${esc(p.published || '')}${(p.categories || []).length ? '｜' + esc(p.categories.join(', ')) : ''}</span><br>
+      <span class="hint">${esc(p.abstract || '')}</span></li>`).join('');
+    cvState.detail[key] = `<div class="cv-an-sec" style="border-top:1px dashed var(--border);padding-top:10px">
+      <h4>实体档案</h4>${ents}
+      <h4 style="margin-top:8px">两两冲突明细（共 ${(d.conflicts || []).length} 组）</h4><ul>${pairs}</ul>
+      <h4 style="margin-top:8px">来源论文</h4><ul>${papers}</ul>
+    </div>`;
+  } catch (e) {
+    cvState.detail[key] =
+      `<div class="hint" style="color:var(--err)">证据链加载失败: ${esc(e.message)}</div>`;
+  }
+  if (cvState.open[key]) cvRenderList();
+}
+
+// ---------- LLM 复核 ----------
+async function analyzeControversy(i) {
+  const c = cvState.items[i];
+  if (!c) return;
+  const panel = $('controversyAnalysis');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('controversyAnalysisContent').innerHTML =
+    '<div class="hint">🤖 正在复核「' + esc(c.entity) + ' ⟷ ' + esc(c.target) + '」，请稍候...</div>';
+  await cvFetchAnalysis(c.entity, c.target, false);
+}
+
+async function cvReanalyze(entity, target) {
+  $('controversyAnalysisContent').innerHTML = '<div class="hint">🤖 忽略缓存重新复核中...</div>';
+  await cvFetchAnalysis(entity, target, true);
+}
+
+async function cvFetchAnalysis(entity, target, force) {
+  try {
+    const r = await api('/api/controversy/analyze', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entity: entity, target: target, force: force })
+    });
+    $('controversyAnalysisContent').innerHTML = cvRenderAnalysis(r);
+  } catch (e) {
+    $('controversyAnalysisContent').innerHTML =
+      '<div style="color:var(--err)">❌ ' + esc(e.message) + '</div>';
+  }
+}
+
+function cvRenderAnalysis(r) {
+  const s = r.structured || {};
+  const color = r.conflict_color || cvColor(r.conflict_type);
+  const verdict = r.llm_structured
+    ? '<span class="badge ' + (s.is_real ? '' : 'warn') + '">' +
+      esc(s.verdict || (s.is_real ? '真实争议' : '非真实争议')) +
+      (s.confidence ? '　置信 ' + cvPct(s.confidence) : '') + '</span>'
+    : '<span class="badge warn">LLM 未返回结构化结论</span>';
+  const head = `<div class="cv-an-head">
+    <span class="cv-type" style="background:${color}">${esc(r.conflict_label || '')}</span>
+    <b>${esc(r.entity)} ⟷ ${esc(r.target)}</b>
+    <span class="hint">规则严重度 ${(+r.severity).toFixed(2)}｜${r.paper_count} 篇论文</span>
+    ${r.cached ? '<span class="badge">缓存结果</span>' : ''}${verdict}
+    <button class="btn btn-ghost btn-sm" style="margin-left:auto"
+            onclick="cvReanalyze('${cvQuote(r.entity)}','${cvQuote(r.target)}')">🔁 重新复核</button>
+  </div>`;
+  if (!r.llm_structured) {
+    return head + '<div style="white-space:pre-wrap">' + esc(r.analysis || '') + '</div>';
+  }
+  const sec = (title, body) => body
+    ? '<div class="cv-an-sec"><h4>' + title + '</h4>' + body + '</div>' : '';
+  const list = arr => (arr || []).length
+    ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+  const positions = (s.positions || []).map(p => `<div class="cv-claim">
+      <span class="ttl">《${esc(p.paper || '')}》</span><br>${esc(p.stance || '')}
+      ${p.basis ? '<div class="cv-ev">依据：' + esc(p.basis) + '</div>' : ''}</div>`).join('');
+  return head
+    + sec('争议焦点', s.summary ? '<div>' + esc(s.summary) + '</div>' : '')
+    + sec('双方立场', positions)
+    + sec('分歧根因', list(s.root_causes))
+    + sec('验证 / 调和路径', s.resolution ? '<div>' + esc(s.resolution) + '</div>' : '')
+    + sec('后续研究方向', list(s.future_work))
+    + sec('误判风险', s.risk ? '<div>' + esc(s.risk) + '</div>' : '');
+}
+
+// ---------- 导出 / 重算 ----------
+function cvExport(fmt) {
+  const q = new URLSearchParams({
+    format: fmt, limit: 500, min_severity: cvState.minSeverity,
+    conflict_type: cvState.type, entity: cvState.entity
+  });
+  window.open('/api/controversy/export?' + q, '_blank');
+}
+
+async function cvRefresh() {
+  try {
+    await api('/api/controversy/refresh', { method: 'POST' });
+    cvState.detail = {}; cvState.open = {}; cvState.offset = 0;
+    initControversy();
+  } catch (e) {
+    $('cvListMeta').textContent = '重算失败: ' + e.message;
+  }
+}
+
+// ==================== 智能订阅过滤 ====================
+function initSubscribe() { loadSubConfig(); }
+
+function _split(v) { return String(v||'').split(/[,，;；]/).map(s => s.trim()).filter(Boolean); }
+
+async function loadSubConfig() {
+  try {
+    const r = await api('/api/subscription/config');
+    const c = r.config || {};
+    $('subKeywords').value = (c.keywords||[]).join(', ');
+    $('subCategories').value = (c.categories||[]).join(', ');
+    $('subEntities').value = (c.entities||[]).join(', ');
+    if (c.min_score != null) $('subMinScore').value = c.min_score;
+    if (c.max_results != null) $('subMaxResults').value = c.max_results;
+  } catch(e) { $('subStatus').textContent = '❌ ' + e.message; }
+}
+
+async function saveSubscription() {
+  const body = {
+    keywords: _split($('subKeywords').value),
+    categories: _split($('subCategories').value),
+    entities: _split($('subEntities').value),
+    min_score: parseFloat($('subMinScore').value) || 0.3,
+    max_results: parseInt($('subMaxResults').value) || 20
+  };
+  try {
+    await api('/api/subscription/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    $('subStatus').textContent = '✅ 订阅配置已保存';
+  } catch(e) { $('subStatus').textContent = '❌ ' + e.message; }
+}
+
+async function runSubscriptionFilter() {
+  $('subPaperList').innerHTML = '<div class="hint" style="text-align:center;padding:30px">🤖 LLM 智能过滤中...</div>';
+  $('subSummary').textContent = '';
+  const body = {
+    keywords: _split($('subKeywords').value),
+    categories: _split($('subCategories').value),
+    entities: _split($('subEntities').value),
+    min_score: parseFloat($('subMinScore').value) || 0.3,
+    max_results: parseInt($('subMaxResults').value) || 20
+  };
+  try {
+    const r = await api('/api/subscription/filter', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const papers = r.papers || [];
+    $('subSummary').textContent = `命中 ${r.total||0}/${r.candidate_total||0}${r.summary ? ' · ' + r.summary : ''}`;
+    $('subPaperList').innerHTML = papers.length ? papers.map(p => `
+      <div style="background:var(--card-hover); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <b style="font-size:13px; color:var(--primary); cursor:pointer" onclick="showPaperDetail('${esc(p.source)}')">${esc(p.title)}</b>
+          <span class="badge">${(+p.relevance||0).toFixed(2)}</span>
+        </div>
+        <div style="font-size:13px; color:var(--text-dim); line-height:1.7">
+          ${esc((p.authors||[]).slice(0,3).join(', '))} · ${esc((p.published||'').slice(0,10))}
+          <br>${esc(p.reason||'')}
+        </div>
+      </div>`).join('')
+      : '<div class="hint" style="text-align:center;padding:30px">未找到匹配论文（可调低最低相关性）</div>';
+  } catch(e) {
+    $('subPaperList').innerHTML = `<div class="hint" style="text-align:center;padding:30px;color:var(--err)">❌ ${esc(e.message)}</div>`;
+  }
+}
+
+// ==================== 侧栏状态 + 启动 ====================
+async function loadSideStatus() {
+  try {
+    const o = await api('/api/knowledge/overview');
+    $('sideStatus').innerHTML = `Neo4j 图谱<br>实体 <b>${o.entities}</b> · 关系 <b>${o.relations}</b><br>论文 <b>${o.papers}</b>`;
+  } catch(e) { $('sideStatus').textContent = 'Neo4j · 服务离线'; }
+}
+
+initTheme();
+switchTab('graph');
+loadSideStatus();
+window.addEventListener('resize', fixLitTableScrollbar);
+</script>
+
+</body>
+</html>

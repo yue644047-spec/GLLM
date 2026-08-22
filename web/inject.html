@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>类脑认知图谱 · 数据注入</title>
+<style>
+  :root { --primary:#173b36; --ok:#059669; --err:#dc2626; --bg:#f6f7f4; --card:#fff;
+          --card-hover:#f0f3ef; --text:#1f2937; --text-dim:#64748b; --border:#e4e8e4; }
+  [data-theme="dark"] { --primary:#2dd4bf; --ok:#34d399; --err:#f87171; --bg:#0b1120; --card:#151e2e;
+                        --card-hover:#1f2b3f; --text:#e2e8f0; --text-dim:#94a3b8; --border:#263449; }
+  html { color-scheme:light; }
+  [data-theme="dark"] { color-scheme:dark; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); padding:24px; transition:background .3s, color .3s; }
+  .head-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .theme-btn { background:var(--card); border:1px solid var(--border); color:var(--text); width:34px; height:34px; border-radius:10px; cursor:pointer; font-size:15px; }
+  .theme-btn:hover { transform:rotate(15deg) scale(1.05); }
+  h1 { font-size:22px; }
+  .sub { color:var(--text-dim); font-size:13px; margin-bottom:20px; }
+  .card { background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:20px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin-bottom:12px; color:var(--text); }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  .btn { border:none; border-radius:8px; padding:10px 18px; font-size:14px; cursor:pointer; transition:.15s; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { filter:brightness(1.08); }
+  .btn-ghost { background:var(--card); border:1px solid var(--border); color:var(--text); }
+  .btn-ghost:hover { background:var(--card-hover); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .opt { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-dim); }
+  input[type=number] { width:110px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--card); color:var(--text); }
+  textarea { width:100%; height:120px; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:13px; resize:vertical; background:var(--card); color:var(--text); }
+  input[type=text] { border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--card); color:var(--text); padding:8px 10px; }
+  input[type=file] { font-size:13px; }
+  .hint { color:var(--text-dim); font-size:12px; margin-top:8px; }
+  /* 任务卡片 */
+  .job { border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; background:var(--bg); }
+  .job-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .job-name { font-weight:600; font-size:14px; }
+  .tag { font-size:12px; padding:2px 10px; border-radius:999px; }
+  .tag.queued { background:#e2e8f0; color:#475569; }
+  .tag.running { background:#dcede5; color:#173b36; }
+  .tag.done { background:#dcfce7; color:#166534; }
+  .tag.failed { background:#fee2e2; color:#991b1b; }
+  [data-theme="dark"] .tag.queued { background:#334155; color:#cbd5e1; }
+  [data-theme="dark"] .tag.running { background:#134e4a; color:#5eead4; }
+  [data-theme="dark"] .tag.done { background:#064e3b; color:#6ee7b7; }
+  [data-theme="dark"] .tag.failed { background:#7f1d1d; color:#fca5a5; }
+  .bar { height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin:6px 0 10px; }
+  .bar > div { height:100%; background:var(--primary); width:0%; transition:width .4s; }
+  .phase { font-size:12px; color:var(--text-dim); margin-bottom:6px; word-break:break-all; }
+  .log { background:#0f172a; color:#cbd5e1; border-radius:8px; padding:10px; font-size:12px;
+         font-family:Consolas,monospace; height:160px; overflow-y:auto; white-space:pre-wrap; }
+  .result { margin-top:8px; font-size:13px; }
+  .result pre { background:var(--card-hover); padding:10px; border-radius:8px; overflow:auto; font-size:12px; }
+  .err { color:var(--err); font-size:13px; margin-top:8px; }
+  /* 预检索结果 */
+  .pre-row { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px; }
+  .pre-num { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 16px; text-align:center; min-width:90px; }
+  .pre-num b { font-size:20px; display:block; color:var(--text); }
+  .pre-num span { font-size:11px; color:var(--text-dim); }
+  .pre-num.ok b { color:var(--ok); }
+  .pre-num.dup b { color:#d97706; }
+  .pre-list { margin-top:8px; }
+  .pre-list .file { display:inline-block; font-size:12px; background:var(--card-hover); border:1px solid var(--border);
+                  border-radius:6px; padding:3px 8px; margin:2px; color:var(--text-dim); }
+  .pre-list .file.new { background:#dcfce7; border-color:#86efac; color:#166534; }
+  .pre-list .file.dup { background:#fef3c7; border-color:#fcd34d; color:#92400e; }
+  [data-theme="dark"] .pre-list .file.new { background:#064e3b; border-color:#065f46; color:#6ee7b7; }
+  [data-theme="dark"] .pre-list .file.dup { background:#78350f; border-color:#7c2d12; color:#fcd34d; }
+  .pre-table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+  .pre-table th { text-align:left; color:var(--text-dim); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .pre-table td { padding:6px 8px; border-bottom:1px solid var(--border); color:var(--text); }
+</style>
+</head>
+<body>
+<div class="head-row">
+  <h1>🧠 类脑认知图谱 · 数据注入</h1>
+  <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="切换暗/亮主题">🌙</button>
+</div>
+<div class="sub">LLM 文本抽取 → 翻译/抽取实体关系 → 写入 Neo4j（任务后台运行，可随时刷新查看进度）</div>
+
+<div class="card">
+  <h2>📋 已有数据（注入前预检索）</h2>
+  <div id="precheck">
+    <div class="hint">正在检索库中已有论文...</div>
+  </div>
+  <div class="row" style="margin-top:10px;">
+    <button class="btn btn-primary" id="btnAll" onclick="startAll()">🚀 注入数据集全部论文</button>
+    <span class="hint">处理 <code>C:\Users\Administrator\Desktop\dataset</code> 目录下全部 PDF（已存在 / 已翻译的自动跳过或复用译文）</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🛰️ 自动获取（后台定时抓取 arXiv → 入库文献管理库）</h2>
+  <div class="row">
+    <input type="text" id="afQuery" placeholder="搜索词（如 knowledge graph）" style="flex:1; min-width:200px;">
+    <input type="text" id="afCategories" placeholder="分类，逗号分隔（如 cs.AI,cs.CL）" style="flex:1; min-width:200px;">
+  </div>
+  <div class="row" style="margin-top:10px;">
+    <div class="opt">每轮条数 <input type="number" id="afMaxResults" min="1" max="200" value="10"></div>
+    <div class="opt">间隔（分钟）<input type="number" id="afInterval" min="1" value="60"></div>
+    <button class="btn btn-primary" id="btnAFStart" onclick="startAutoFetch()">▶️ 启动抓取入库</button>
+    <button class="btn btn-ghost" id="btnAFStop" onclick="stopAutoFetch()" disabled>⏹️ 停止</button>
+  </div>
+  <div class="hint">后台线程按设定间隔抓取 arXiv 最新论文 → 自动跳过库中已存在的 → 下载 PDF 并写入文献管理库（状态：<b>待抽取 pending</b>）。后续可在下方「从文献库抽取」中批量进行 LLM 抽取。</div>
+  <div id="afStatus"></div>
+</div>
+
+<div class="card">
+  <h2>📚 从文献库抽取（待抽取 pending → 知识图谱）</h2>
+  <div id="libPending" class="hint">正在检索文献库待抽取论文...</div>
+  <div class="row" style="margin-top:10px;">
+    <button class="btn btn-primary" id="btnLibExtract" onclick="startLibraryExtract()">🧠 抽取待抽取论文</button>
+    <button class="btn btn-ghost" id="btnLibFailed" onclick="startLibraryExtract(true)">🔁 重试失败论文</button>
+    <div class="hint">扫描文献管理库中 extracted_status = pending / failed 的论文，执行翻译→LLM 抽取→写入知识图谱，完成后更新状态为 done</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>上传文件注入</h2>
+  <div class="row">
+    <input type="file" id="fileInput" multiple accept=".pdf,.txt">
+    <button class="btn btn-primary" id="btnUpload" onclick="upload()">上传并注入</button>
+  </div>
+  <div class="hint">支持 PDF / UTF-8 文本文件，可多选</div>
+</div>
+
+<div class="card">
+  <h2>粘贴文本注入</h2>
+  <textarea id="textArea" placeholder="在此粘贴需要注入的文本（中英文均可，将先翻译为中文再抽取）"></textarea>
+  <div class="row" style="margin-top:10px;">
+    <button class="btn btn-primary" onclick="startText()">注入文本</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>通用选项</h2>
+  <div class="row">
+    <div class="opt">每篇最多字符数 <input type="number" id="maxChars" min="0" value="0">（0=全文）</div>
+    <label class="opt"><input type="checkbox" id="skipTranslate" checked> 复用已有中文译文</label>
+    <label class="opt"><input type="checkbox" id="dryRun"> 仅抽取预览（不写库）</label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>任务列表</h2>
+  <div id="jobs"><div class="hint">暂无任务</div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ===== 主题切换（localStorage 持久化，默认跟随系统） =====
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function applyTheme(t, persist = true) {
+  document.documentElement.dataset.theme = t;
+  if (persist) localStorage.setItem('cge_theme', t);
+  const btn = $('themeBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() { applyTheme(isDark() ? 'light' : 'dark'); }
+function initTheme() {
+  const saved = localStorage.getItem('cge_theme');
+  const prefers = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefers ? 'dark' : 'light'), false);
+}
+initTheme();
+
+const pollers = {};   // job_id -> interval
+let allJobId = null;  // 全数据注入任务的 job_id
+
+function opts() {
+  return { max_chars: parseInt($('maxChars').value) || 0,
+           skip_translate: $('skipTranslate').checked,
+           dry_run: $('dryRun').checked };
+}
+
+async function api(url, options) {
+  const r = await fetch(url, options);
+  if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.detail || r.statusText); }
+  return r.json();
+}
+
+function startAll() {
+  const o = opts();
+  api('/api/inject/start', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ mode:'dataset', ...o }) })
+    .then(d => { $('btnAll').disabled = true; allJobId = d.job_id; pollJob(d.job_id); })
+    .catch(e => alert('启动失败: ' + e.message));
+}
+
+function startText() {
+  const text = $('textArea').value.trim();
+  if (!text) return alert('请先粘贴文本');
+  api('/api/inject/start', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ mode:'text', text, ...opts() }) })
+    .then(d => pollJob(d.job_id))
+    .catch(e => alert('启动失败: ' + e.message));
+}
+
+function startLibraryExtract(onlyFailed=false) {
+  const mode = onlyFailed ? 'library_failed' : 'library';
+  api('/api/inject/start', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ mode, ...opts() }) })
+    .then(d => pollJob(d.job_id))
+    .catch(e => alert('启动失败: ' + e.message));
+}
+
+async function upload() {
+  const input = $('fileInput');
+  if (!input.files.length) return alert('请先选择文件');
+  const fd = new FormData();
+  const o = opts();
+  fd.append('max_chars', o.max_chars);
+  fd.append('skip_translate', o.skip_translate);
+  fd.append('dry_run', o.dry_run);
+  [...input.files].forEach(f => fd.append('files', f));
+  $('btnUpload').disabled = true;
+  try {
+    const d = await api('/api/inject/upload', { method:'POST', body: fd });
+    pollJob(d.job_id);
+  } catch (e) { alert('上传失败: ' + e.message); }
+  $('btnUpload').disabled = false;
+}
+
+function pollJob(jobId) {
+  if (pollers[jobId]) return;
+  refreshList();
+  pollers[jobId] = setInterval(() => {
+    api('/api/inject/status/' + jobId).then(j => {
+      renderJob(j);
+      if (j.status === 'done' || j.status === 'failed') {
+        clearInterval(pollers[jobId]); delete pollers[jobId];
+        if (jobId === allJobId) { $('btnAll').disabled = false; allJobId = null; }
+      }
+    }).catch(()=>{});
+  }, 2000);
+}
+
+function refreshList() {
+  api('/api/inject/jobs').then(d => {
+    const box = $('jobs');
+    if (!d.jobs.length) { box.innerHTML = '<div class="hint">暂无任务</div>'; return; }
+    box.innerHTML = d.jobs.map(j => renderJob(j, true)).join('');
+    // 为运行中任务启动轮询
+    d.jobs.forEach(j => { if (j.status === 'running' || j.status === 'queued') pollJob(j.id); });
+  }).catch(()=>{});
+}
+
+function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderJob(j, summary=false) {
+  const tag = {queued:'排队中', running:'运行中', done:'完成', failed:'失败'}[j.status] || j.status;
+  const logHtml = summary ? '' :
+    `<div class="log">${esc(j.log.join('\n'))}</div>`;
+  const resultHtml = summary ? '' : (j.result ?
+    `<div class="result"><pre>${esc(JSON.stringify(j.result, null, 2))}</pre></div>` : '');
+  const errHtml = summary ? '' : (j.error ? `<div class="err">❌ ${esc(j.error)}</div>` : '');
+  return `<div class="job" id="job-${j.id}">
+    <div class="job-head">
+      <span class="job-name">${esc(j.name)} <span style="color:#94a3b8;font-size:12px">#${j.id}</span></span>
+      <span class="tag ${j.status}">${tag}</span>
+    </div>
+    <div class="bar"><div style="width:${j.progress}%"></div></div>
+    <div class="phase">${esc(j.phase)}（${j.progress}%）</div>
+    ${logHtml}${resultHtml}${errHtml}
+  </div>`;
+}
+
+// ==================== 自动获取（后台定时抓取） ====================
+let afJobId = null;   // 当前接管的自动获取任务
+let afTimer = null;
+
+async function startAutoFetch() {
+  const query = $('afQuery').value.trim();
+  const categories = $('afCategories').value.trim();
+  if (!query && !categories) return alert('请填写搜索词或分类至少一项');
+  const max_results = parseInt($('afMaxResults').value) || 10;
+  const interval_min = parseInt($('afInterval').value) || 60;
+  try {
+    const d = await api('/api/autofetch/start', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ query, categories, max_results, interval_min }) });
+    afJobId = d.job_id;
+    $('btnAFStart').disabled = true;
+    $('btnAFStop').disabled = false;
+    pollAutoFetch();
+  } catch(e) { alert('启动失败: ' + e.message); }
+}
+
+async function stopAutoFetch() {
+  if (!afJobId) return;
+  try {
+    await api('/api/autofetch/stop/' + afJobId, { method:'POST' });
+    refreshAutoFetch();
+  } catch(e) { alert('停止失败: ' + e.message); }
+}
+
+function pollAutoFetch() {
+  if (afTimer) clearInterval(afTimer);
+  afTimer = setInterval(refreshAutoFetch, 3000);
+  refreshAutoFetch();
+}
+
+async function refreshAutoFetch() {
+  if (afJobId) {
+    try {
+      const j = await api('/api/autofetch/status/' + afJobId);
+      renderAutoFetchStatus(j);
+      if (j.status === 'stopped') {
+        if (afTimer) { clearInterval(afTimer); afTimer = null; }
+        $('btnAFStart').disabled = false;
+        $('btnAFStop').disabled = true;
+        afJobId = null;
+      }
+    } catch(e) { /* 任务已过期，忽略 */ }
+  }
+  renderAutoFetchJobs();
+}
+
+function renderAutoFetchStatus(j) {
+  const err = j.error ? `<span style="color:#dc2626">（⚠️ ${esc(j.error)}）</span>` : '';
+  const lastTime = j.last_run ? new Date(j.last_run * 1000).toLocaleTimeString('zh-CN') : '—';
+  $('afStatus').innerHTML = `<div class="result">
+    <b style="color:${j.status === 'running' ? '#16a34a' : '#d97706'}">${j.status === 'running' ? '🟢 运行中' : '⏹️ 已停止'}</b>
+    <span style="color:#64748b;font-size:12px;margin-left:8px">#${j.id} · 条件: ${esc(j.query || j.categories)}</span>
+    <div style="margin-top:6px;font-size:13px">已运行 <b>${j.runs}</b> 轮 · 间隔 ${j.interval_min} 分钟 · 每轮 ${j.max_results} 篇 · 最近 ${lastTime}</div>
+    <div style="color:#64748b;font-size:12px">最近一轮: ${esc(j.last_result || '尚未完成第一轮')}${err}</div>
+  </div>`;
+}
+
+async function renderAutoFetchJobs() {
+  try {
+    const d = await api('/api/autofetch/jobs');
+    const running = d.jobs.filter(j => j.status === 'running');
+    if (running.length && !afJobId) {
+      // 页面刷新后恢复接管运行中的任务
+      afJobId = running[0].id;
+      $('btnAFStart').disabled = true;
+      $('btnAFStop').disabled = false;
+      pollAutoFetch();
+    }
+  } catch(e) {}
+}
+
+async function loadPrecheck() {
+  try {
+    const d = await api('/api/inject/check');
+    const box = $('precheck');
+    const pending = d.library_pending || 0;
+    const failed = (d.existing_papers||[]).filter(p => p.extracted_status === 'failed').length;
+    const doneCount = (d.existing_papers||[]).filter(p => p.extracted_status === 'done').length;
+    const statusBadge = s => s === 'pending' ? '<span class="tag queued" style="padding:1px 8px;">待抽取</span>'
+        : s === 'done' ? '<span class="tag done" style="padding:1px 8px;">已抽取</span>'
+        : s === 'failed' ? '<span class="tag failed" style="padding:1px 8px;">失败</span>'
+        : '<span style="color:#94a3b8;font-size:11px;">未知</span>';
+    const html = `
+      <div class="pre-row">
+        <div class="pre-num"><b>${d.total}</b><span>数据集 PDF</span></div>
+        <div class="pre-num ok"><b>${d.new_files.length}</b><span>待注入</span></div>
+        <div class="pre-num dup"><b>${d.existing_files.length}</b><span>已存在</span></div>
+        <div class="pre-num" style="border:1px solid #173b36;"><b>${pending}</b><span>文献库待抽取</span></div>
+        <div class="pre-num ok"><b>${doneCount}</b><span>已抽取完成</span></div>
+        ${failed ? `<div class="pre-num failed" style="background:#fee2e2;"><b>${failed}</b><span>抽取失败</span></div>` : ''}
+        <div class="pre-num"><b>${d.existing_papers.length}</b><span>库中论文</span></div>
+      </div>
+      ${pending ? `<div style="font-size:12px;color:#173b36;font-weight:600;margin-top:4px;">待抽取论文（前 50 条）：</div>
+        <div class="pre-list">${(d.library_pending_list||[]).map(p => `<span class="file new" title="${esc(p.title)}">${esc(p.source)}</span>`).join('')}</div>` : ''}
+      <div style="font-size:12px;color:#334155;font-weight:600;">待注入数据集 PDF（绿色）</div>
+      <div class="pre-list">${d.new_files.map(f => `<span class="file new">${esc(f)}</span>`).join('') || '<span class="hint">无待注入论文</span>'}</div>
+      <div style="font-size:12px;color:#334155;font-weight:600;margin-top:8px;">已存在（自动跳过，黄色）</div>
+      <div class="pre-list">${d.existing_files.map(f => `<span class="file dup">${esc(f)}</span>`).join('') || '<span class="hint">无</span>'}</div>
+      <div style="font-size:12px;color:#334155;font-weight:600;margin-top:10px;">知识库现有论文</div>
+      <table class="pre-table">
+        <thead><tr><th>状态</th><th>文件</th><th>标题</th><th>实体</th><th>关系</th></tr></thead>
+        <tbody>${d.existing_papers.map(p => `<tr>
+          <td>${statusBadge(p.extracted_status)}</td>
+          <td style="font-family:Consolas,monospace;font-size:11px;">${esc(p.source)}</td>
+          <td>${esc((p.title||'').slice(0,50))}</td>
+          <td>${p.entities}</td><td>${p.relations}</td></tr>`).join('')}</tbody>
+      </table>`;
+    box.innerHTML = html;
+
+    // 更新文献库抽取卡片状态
+    const libBox = $('libPending');
+    if (libBox) {
+      libBox.innerHTML = pending || failed
+        ? `📊 <b style="color:#173b36">${pending}</b> 篇待抽取 &nbsp;·&nbsp; ${failed ? `<b style="color:#dc2626">${failed}</b> 篇抽取失败 &nbsp;·&nbsp;` : ''}<b>${doneCount}</b> 篇已完成`
+        : '✅ 文献库中暂无待抽取论文（所有入库论文均已处理完成）';
+    }
+  } catch(e) {
+    $('precheck').innerHTML = `<div class="err">预检索失败: ${esc(e.message)}</div>`;
+    const libBox = $('libPending');
+    if (libBox) libBox.innerHTML = `<div class="err">检索失败: ${esc(e.message)}</div>`;
+  }
+}
+
+refreshList();
+loadPrecheck();
+renderAutoFetchJobs();
+setInterval(refreshList, 5000);
+</script>
+</body>
+</html>

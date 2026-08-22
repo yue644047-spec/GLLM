@@ -1,0 +1,117 @@
+[
+  {
+    "arxiv_id": "2608.06372v1",
+    "title": "Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and Links",
+    "authors": [
+      "Michal Jablonowski"
+    ],
+    "abstract": "We give weighted-matrix formulas for the components of the $CWR$ invariant of oriented non-split alternating links. After recalling the known trace formulas for $CWR_{2}$ and $CWR_{3}$, we give a construction uniform in $k$: attaching an independent commuting variable to each vertex of a consolidated Tait graph and extracting the squarefree part of the resulting trace isolates simple cycles from closed walks. This yields a formula for $CWR_k$ for every $k\\ge 3$, a log-determinant generating polynomial for each of the two Tait graphs, and an equivalent Moebius-inversion formula over principal submatrices. Specializing the uniform formula, we obtain explicit closed weighted formulas for $CWR_{4}$ and $CWR_{5}$. We also record a bipartiteness criterion for the vanishing of all odd components and a characteristic-polynomial formula for the unweighted specialization of the first nonvanishing odd component. The graph-theoretic constructions apply to arbitrary finite simple loopless weighted graphs; the alternating-link hypothesis enters through the invariance theorem for $CWR$.",
+    "published": "2026-08-06T17:58:49Z",
+    "updated": "2026-08-06T17:58:49Z",
+    "primary_category": "math.CO",
+    "categories": [],
+    "comment": "24 pages",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06372v1"
+  },
+  {
+    "arxiv_id": "2608.06369v1",
+    "title": "A proof of Andersen's rainbow path conjecture for large $n$",
+    "authors": [
+      "Candida Bowtell",
+      "Richard Montgomery",
+      "Alp Müyesser",
+      "Alexey Pokrovskiy"
+    ],
+    "abstract": "We show that, for sufficiently large $n$, every properly edge-coloured $n$-vertex complete graph contains a path with $n-1$ vertices which uses each colour at most once (that is, a rainbow path). This resolves a conjecture of Andersen from 1989 for all large $n$ and improves previous results of Alon-Pokrovskiy-Sudakov, and then Balogh-Molla, which showed that rainbow paths/cycles of length $n-O(n^{1/2}\\log n)$ exist in this setting. Furthermore, with related methods, we show that, for every sufficiently large $n$, every Latin square of order $n$ contains a cycle-free transversal of order $n-2$, confirming a conjecture of Gyárfás and Sárközy from 2014 for large $n$.",
+    "published": "2026-08-06T17:58:27Z",
+    "updated": "2026-08-06T17:58:27Z",
+    "primary_category": "math.CO",
+    "categories": [],
+    "comment": "20 pages + 10 page appendix",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06369v1"
+  },
+  {
+    "arxiv_id": "2608.06358v1",
+    "title": "Universality in random graphs via optimal linking systems: trees and beyond",
+    "authors": [
+      "Asaf Cohen Antonir",
+      "Lyuben Lichev",
+      "Maksim Zhukovskii"
+    ],
+    "abstract": "We develop a framework for proving universality results in sparse random graphs. As a first application, we show that there exists an absolute constant $C>1$ such that, with high probability, for every fixed constant $Δ$, the binomial random graph $G(n,C\\ln n/n)$ contains every $n$-vertex tree with maximum degree at most $Δ$. This answers a question of Montgomery (Advances in Mathematics, 2019). We also determine, for every $p$ satisfying $C\\ln n/n\\leq p=n^{-1+o(1)}$, the minimum girth $\\ell$ (up to an absolute multiplicative constant) for which with high probability $G(n,p)$ contains all cycle factors of girth at least $Ω(\\ell)$. In particular, with high probability $G(n,C\\ln n/n)$ contains all cycle factors of girth at least $100\\ln n/\\ln\\ln n$, which is optimal up to a constant factor. This extends an earlier result of Ferber, Kronenberg, and Luh (Transaction of the American Mathematical Society, 2019) and significantly improves a corollary of a deep result of Kahn, Lubetzky, and Wormald (Communications on Pure and Applied Mathematics, 2017). One of the key ingredients in the proofs is establishing the optimal depth of linking systems in sparse random graphs.",
+    "published": "2026-08-06T17:55:25Z",
+    "updated": "2026-08-06T17:55:25Z",
+    "primary_category": "math.CO",
+    "categories": [],
+    "comment": "44 pages, 2 figures, comments are welcome!",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06358v1"
+  },
+  {
+    "arxiv_id": "2608.06347v1",
+    "title": "RP-OPSD: Reasoning-Pivot-Guided On-Policy Self-Distillation for Multilingual Reasoning Transfer",
+    "authors": [
+      "Xinye Wang",
+      "Junxiao Liu",
+      "Shujian Huang"
+    ],
+    "abstract": "Multilingual reasoning transfer is crucial for extending reasoning capabilities of large language models (LLMs) beyond high-resource languages. On-policy self-distillation (OPSD) and its variants have emerged as a promising paradigm, providing dense token-level supervision on student-generated rollouts, yet their objectives do not explicitly prioritize reasoning signals most critical to cross-lingual transfer. We characterize that target-language reasoning comprises the generation of both surface text and reasoning pivots, which are decisions that advance or redirect the reasoning process and shape subsequent inference. This motivates concentrating privileged distillation around such pivots. We therefore propose RP-OPSD, Reasoning-Pivot-guided On-Policy Self-Distillation, using the distributional shift between matched teacher views with and without an English reference solution as an operational proxy to guide privileged distillation and reference anchoring. Experiments on mathematical reasoning benchmarks covering 17 languages and multiple difficulty levels show that our method outperforms strong multilingual reasoning baselines and OPSD variants. Further analysis reveals that RP-OPSD concentrates privileged distillation on reasoning-control and problem-condistioned state-update tokens, while downweighting it for tokens that mainly support surface realization. Our code is available at https://github.com/NJUNLP/RP-OPSD.",
+    "published": "2026-08-06T17:52:06Z",
+    "updated": "2026-08-06T17:52:06Z",
+    "primary_category": "cs.CL",
+    "categories": [],
+    "comment": "16 pages. Under review",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06347v1"
+  },
+  {
+    "arxiv_id": "2608.06346v1",
+    "title": "TRAJDEBUG: Tracing Error Lifecycle to Identify Critical Failures in Long-Horizon Agent Trajectories",
+    "authors": [
+      "Yunjia Qi",
+      "Zehua Yin",
+      "Xintong Shi",
+      "Hao Peng",
+      "Songyuanyi Lu",
+      "Yixian Liu",
+      "Richeng Xuan",
+      "Yuhong Liu",
+      "Zhichao Hu",
+      "Xiaozhi Wang",
+      "Lei Hou",
+      "Bin Xu",
+      "Juanzi Li"
+    ],
+    "abstract": "LLM-based agentic systems have shown remarkable capabilities in complex domains, while suffering from cascading errors and difficulty in debugging. Critical error detection aims to locate the earliest error step in a failed trajectory that is responsible for the final failure. However, progress faces two main challenges. First, long trajectories make it difficult to identify individual errors, since the evidence for judging a step may be scattered across distant instructions, observations, and prior context. Second, failed trajectories often contain multiple local errors with different downstream effects, only some of which remain responsible for the final failure. In this work, we propose TrajDebug, an error-lifecycle tracing framework that addresses long-trajectory error discovery with multi-granularity history compression and evidence-based error identification, and supports critical attribution by tracing each error's resolution status and terminal impact. We further construct TrajErrBench, a benchmark of 486 manually annotated failed trajectories from Tau2Bench and SWE-Bench Pro, covering realistic tool-use and coding scenarios. Experiments across diverse agent benchmarks show that TrajDebug achieves the best overall performance over existing baselines, and application studies further demonstrate that its diagnoses provide actionable feedback for improving downstream agent success. We will release the codes and data to facilitate further research.",
+    "published": "2026-08-06T17:51:20Z",
+    "updated": "2026-08-06T17:51:20Z",
+    "primary_category": "cs.AI",
+    "categories": [],
+    "comment": "",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06346v1"
+  },
+  {
+    "arxiv_id": "2608.06337v1",
+    "title": "Optimal Rates for Learning with Monotone Adversaries",
+    "authors": [
+      "Anay Mehrotra"
+    ],
+    "abstract": "A monotone adversary observes an i.i.d. labeled sample and appends a finite number of further examples of its choice, every one of them labeled correctly by the target hypothesis. The learner sees a uniform shuffle of the combined sample and is scored on the original distribution. Every example is correctly labeled, but the insertions depend on the clean sample, so the combined sample is not exchangeable. Larsen, Pabbaraju, and Shetty, who introduced this model, showed that empirical risk minimization attains expected error $O((d/n)\\log(n/d))$ for classes of VC dimension $d$, and that every known optimal learner can be pushed away from the $Θ(d/n)$ rate, optimal for PAC learning. They asked whether the extra logarithm is an artifact of those particular algorithms or an inherent consequence of the lack of exchangeability. We show that this additional cost is inherent beyond VC dimension one. In the worst case over classes of VC dimension $d$ and over known finite insertion budgets, the minimax expected error is $Θ(1/n)$ at $d=1$ and $Θ((d/n)\\log(n/d))$ for $d\\geq 2$. The same rates hold with Littlestone dimension $d_{\\mathrm L}$ in place of $d$, so the clean online-to-batch rate $O(d_{\\mathrm L}/n)$ is unattainable as well. Thus, somewhat counterintuitively, adding correctly labeled examples can make learning harder by a logarithmic factor, even for classes that admit finite mistake bounds in online learning. The dimension-one upper bound is achieved by a simple improper learner whose analysis adapts the leave-one-out argument underlying the one-inclusion graph. All of our lower bounds are elementary and come from a single construction: an explicit class and prior on which two target hypothesis, which differ a point of nonnegligible mass, produce the same sample.",
+    "published": "2026-08-06T17:45:32Z",
+    "updated": "2026-08-06T17:45:32Z",
+    "primary_category": "stat.ML",
+    "categories": [],
+    "comment": "",
+    "journal_ref": "",
+    "doi": "",
+    "pdf_url": "https://arxiv.org/pdf/2608.06337v1"
+  }
+]

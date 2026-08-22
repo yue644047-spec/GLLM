@@ -1,0 +1,46 @@
+# ============ 密钥与敏感信息（绝不入库） ============
+.env
+license_tool/master_key.pem
+*.pem
+
+# ============ Python ============
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+build_env/
+pylib/
+pyext/
+
+# ============ 大体积数据与运行时 ============
+release/
+backups/
+neo4j_rt/
+arxiv_pdfs/
+translated/
+uploads/
+.paddlenlp/
+.pipcache/
+.userpkg/
+.hf_cache/
+.paddle/
+
+# ============ 构建产物 ============
+build/
+dist/
+*.exe
+
+# ============ 日志与临时文件 ============
+*.log
+*.zip
+.tmp/
+docx_tmp/
+.trae/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+`n# 授权文件与调试临时文件
+*.lic
+.tmp-console.txt
