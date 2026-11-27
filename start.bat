@@ -60,13 +60,13 @@ if !errorlevel!==0 (
 
 REM ---------- 3. 启动 Web 服务 ----------
 echo [3/3] 启动 Knowledge Brain 服务 ...
-echo   前端: http://localhost:8000/brain
+echo   前端: http://localhost:8101/brain
 echo ==============================================
 cd /d "%~dp0scripts"
 REM clora 环境含 CUDA 版 torch（GPU 矩阵计算/归一化），本地 MinerU 回退也走 GPU
 set "PYTHON_EXE=D:\ProgramData\anaconda3\envs\clora\python.exe"
 if not exist "%PYTHON_EXE%" set "PYTHON_EXE=python"
-"%PYTHON_EXE%" -X utf8 -m uvicorn main:app --host 0.0.0.0 --port 8000
+"%PYTHON_EXE%" -X utf8 -m uvicorn main:app --host 0.0.0.0 --port 8101
 
 echo.
 echo 服务已退出。按任意键关闭窗口...

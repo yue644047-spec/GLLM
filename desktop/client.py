@@ -2,7 +2,7 @@
 """知识大脑 · 桌面客户端（Knowledge Brain Desktop Client）
 
 职责：
-  1. 依赖自检：Neo4j(7688) → MySQL(3306, 可选) → 后端服务(8000)，缺哪个自动拉起哪个
+  1. 依赖自检：Neo4j(7688) → MySQL(3306, 可选) → 后端服务(8101)，缺哪个自动拉起哪个
   2. 原生窗口（WebView2 / EdgeChromium）加载后端 Web 界面
 
 两种运行形态：
@@ -24,7 +24,7 @@
   python desktop\client.py                # 一键启动
   python desktop\client.py --no-autostart # 只开窗口
   python desktop\client.py --self-test    # 无窗口自检
-  python desktop\client.py --port 9000    # 指定后端端口
+  python desktop\client.py --port 8101    # 指定后端端口
 """
 import json
 import os
@@ -119,7 +119,7 @@ def _default_myini() -> str:
 
 # 端口与地址（可用命令行覆盖）
 HOST = "127.0.0.1"
-PORT = int(_ENV.get("PORT", "8000"))
+PORT = int(_ENV.get("PORT", "8101"))
 
 
 def base_url() -> str:
@@ -226,7 +226,7 @@ _ACTIVATE_HTML = r"""<!DOCTYPE html>
   演示模式仅做提示，不限制功能。</div>
 </div>
 <script>
-var MAIN_URL = "http://127.0.0.1:8000/brain";
+var MAIN_URL = "http://127.0.0.1:8101/brain";
 function setStatus(msg, isErr) {
   var s = document.getElementById('status');
   s.textContent = msg;
@@ -494,7 +494,7 @@ def _open_window(lic_result: dict = None):
         else:
             # 未授权：窗口内显示激活页（激活成功后自动跳转主界面）
             html = _ACTIVATE_HTML.replace(
-                'var MAIN_URL = "http://127.0.0.1:8000/brain";',
+                'var MAIN_URL = "http://127.0.0.1:8101/brain";',
                 f'var MAIN_URL = "{base_url()}/brain";')
             webview.create_window(
                 APP_TITLE + " · 激活",

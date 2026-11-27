@@ -11,7 +11,7 @@
 ## 系统架构
 
 ```
-文献来源 ──► 抽取管线 ──► Neo4j 知识图谱(7688) ──► FastAPI 后端(8000) ──► Web/桌面客户端
+文献来源 ──► 抽取管线 ──► Neo4j 知识图谱(7688) ──► FastAPI 后端(8101) ──► Web/桌面客户端
 arXiv API / PDF    LLM+UIE 实体/关系        │
 MinerU 公式→LaTeX   数学公式子图            └── MySQL 镜像(3306, 可选，检索/同步)      Ed25519 授权
 ```
@@ -39,7 +39,7 @@ MinerU 公式→LaTeX   数学公式子图            └── MySQL 镜像(330
 ```bat
 copy .env.example .env    :: 填入自己的密钥
 start.bat                 :: 一键启动（Neo4j + MySQL + Web 服务）
-:: 前端: http://localhost:8000/brain
+:: 前端: http://localhost:8101/brain
 ```
 ```bat
 :: 桌面客户端（自动拉起依赖 + 原生窗口 + 授权激活）

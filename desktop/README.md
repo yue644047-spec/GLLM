@@ -18,7 +18,7 @@ D:\ProgramData\anaconda3\envs\clora\python.exe -X utf8 desktop\client.py
 | （无） | 自检依赖 → 自动启动缺失项 → 打开窗口 |
 | \`--no-autostart\` | 只开窗口；后端未运行则报错退出 |
 | \`--self-test\` | 无窗口自检，逐项输出探测结果 |
-| \`--port 9000\` | 指定后端端口（默认读 .env 的 PORT=8000） |
+| \`--port 8101\` | 指定后端端口（默认读 .env 的 PORT=8101） |
 
 ## 行为说明
 

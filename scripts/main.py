@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """知识大脑 · 文献知识库微服务 (FastAPI)
 
-启动: uvicorn main:app --host 0.0.0.0 --port 8000
+启动: uvicorn main:app --host 0.0.0.0 --port 8101
 
 说明：本仓库为文献知识库版本。类脑认知引擎（认知游走/STDP/睡眠重放等
 接口 /api/interact、/api/walk、/api/sleep）为私有模块，未包含在此仓库中。
